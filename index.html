@@ -1,14 +1,233 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
-  <link href='/style.css' rel='stylesheet'>
+    <meta charset="UTF-8">
+    <title>The Immortal Glass Engine - Ultra Realism</title>
+    <style>
+        :root { --accent: #00d2ff; --panel-bg: rgba(15, 15, 20, 0.95); }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Inter', sans-serif; }
+
+        #viewport { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+        /* 1. 배경 (안정적인 고화질 소스) */
+        #bg {
+            position: absolute; width: 100%; height: 100%; z-index: 0;
+            background: url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2500&q=80') center/cover no-repeat;
+            transition: filter 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 2. 내장형 동물 실루엣 (링크 깨짐 방지) */
+        .animal-wrap { position: absolute; z-index: 5; transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1); filter: drop-shadow(0 0 10px rgba(0,0,0,0.5)); }
+        #deer-wrap { bottom: 12%; left: 18%; width: 120px; }
+        #bird-wrap { top: 20%; right: 25%; width: 150px; }
+        
+        .animal-svg { fill: #111; width: 100%; height: auto; }
+        .hidden { opacity: 0; transform: translateY(50px) scale(0.8); pointer-events: none; }
+        .run-away { transform: translateX(-500px) skewX(-20deg); opacity: 0; }
+
+        /* 3. 캔버스 시스템 */
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        #weather-canvas { z-index: 10; }
+        #glass-canvas { z-index: 20; }
+        #flash { position: absolute; top:0; left:0; width:100%; height:100%; background:#fff; opacity:0; z-index:30; pointer-events:none; }
+
+        /* 4. 세련된 UI */
+        #ui {
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); z-index: 100;
+            background: var(--panel-bg); padding: 10px 20px; border-radius: 20px;
+            backdrop-filter: blur(25px); border: 1px solid rgba(255,255,255,0.1);
+            display: flex; gap: 20px; align-items: center; box-shadow: 0 15px 45px rgba(0,0,0,0.6);
+        }
+        .btn-group { display: flex; gap: 8px; }
+        button {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #ccc;
+            padding: 10px 20px; border-radius: 12px; cursor: pointer; transition: 0.3s; font-size: 13px; font-weight: 600;
+        }
+        button:hover { background: rgba(255,255,255,0.15); color: #fff; }
+        button.active { background: var(--accent); color: #000; border-color: var(--accent); }
+        .toggle-group { color: #fff; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-left: 1px solid #444; padding-left: 15px; }
+        input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+    </style>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
-  <script defer type="text/javascript" src="/main.js"></script>
+
+<div id="viewport">
+    <div id="bg"></div>
+
+    <div id="deer-wrap" class="animal-wrap">
+        <svg class="animal-svg" viewBox="0 0 100 100">
+            <path d="M80,90 L75,70 L85,40 C85,40 90,20 75,25 C60,30 55,45 50,45 L30,45 C20,45 10,60 10,75 L15,90 M30,45 L25,20 M70,45 L75,15 L65,10 M75,15 L85,10" stroke="#000" stroke-width="2" fill="none"/>
+            <circle cx="75" cy="30" r="2" fill="#000"/>
+        </svg>
+    </div>
+
+    <div id="bird-wrap" class="animal-wrap">
+        <svg class="animal-svg" viewBox="0 0 100 50">
+            <path d="M10,25 Q30,5 50,25 T90,25" fill="none" stroke="#000" stroke-width="2">
+                <animate attributeName="d" dur="0.5s" repeatCount="indefinite" values="M10,25 Q30,5 50,25 T90,25; M10,25 Q30,45 50,25 T90,25; M10,25 Q30,5 50,25 T90,25"/>
+            </path>
+        </svg>
+    </div>
+
+    <canvas id="weather-canvas"></canvas>
+    <canvas id="glass-canvas"></canvas>
+    <div id="flash"></div>
+
+    <div id="ui">
+        <div class="btn-group">
+            <button id="btn-clear" class="active" onclick="setWeather('clear')">☀️ CLEAR</button>
+            <button id="btn-rain" onclick="setWeather('rain')">🌧️ RAIN</button>
+            <button id="btn-snow" onclick="setWeather('snow')">🌨️ SNOW</button>
+            <button id="btn-hail" onclick="setWeather('hail')">⚪ HAIL</button>
+        </div>
+        <label class="toggle-group">
+            <input type="checkbox" id="thunder-check" onchange="toggleThunder(this.checked)"> ⚡ THUNDER
+        </label>
+    </div>
+</div>
+
+<script>
+    const wCanvas = document.getElementById('weather-canvas');
+    const gCanvas = document.getElementById('glass-canvas');
+    const wCtx = wCanvas.getContext('2d');
+    const gCtx = gCanvas.getContext('2d');
+    const bg = document.getElementById('bg');
+    const flash = document.getElementById('flash');
+    const deer = document.getElementById('deer-wrap');
+    const birds = document.getElementById('bird-wrap');
+
+    let width, height, particles = [], weather = 'clear', thunderOn = false;
+
+    function resize() {
+        width = wCanvas.width = gCanvas.width = window.innerWidth;
+        height = wCanvas.height = gCanvas.height = window.innerHeight;
+    }
+
+    // --- 알고리즘 기반 유리 파손 효과 (Fracture Algorithm) ---
+    function drawFracture(x, y) {
+        gCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        gCtx.lineWidth = 0.8;
+        
+        // 1. 방사형 균열 (Straight cracks)
+        const rays = Math.floor(Math.random() * 5 + 6);
+        for (let i = 0; i < rays; i++) {
+            let angle = (i / rays) * Math.PI * 2 + Math.random() * 0.5;
+            let dist = Math.random() * 80 + 40;
+            gCtx.beginPath();
+            gCtx.moveTo(x, y);
+            let cx = x, cy = y;
+            for(let j=0; j<3; j++) { // 지그재그 효과
+                cx += Math.cos(angle) * (dist/3) + (Math.random()-0.5)*10;
+                cy += Math.sin(angle) * (dist/3) + (Math.random()-0.5)*10;
+                gCtx.lineTo(cx, cy);
+            }
+            gCtx.stroke();
+        }
+
+        // 2. 동심원 균열 (Circular cracks)
+        gCtx.setLineDash([2, 4]);
+        gCtx.beginPath();
+        gCtx.arc(x, y, Math.random()*20 + 10, 0, Math.PI * 2);
+        gCtx.stroke();
+        gCtx.setLineDash([]);
+        
+        // 3. 충격 지점 하얀 점
+        gCtx.fillStyle = 'rgba(255,255,255,0.8)';
+        gCtx.beginPath();
+        gCtx.arc(x, y, 3, 0, Math.PI*2);
+        gCtx.fill();
+    }
+
+    // --- 날씨 시스템 ---
+    function setWeather(type) {
+        weather = type;
+        particles = [];
+        wCtx.clearRect(0,0,width,height);
+        document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-'+type).classList.add('active');
+
+        bg.style.filter = (type === 'clear') ? 'blur(0px) brightness(1)' : `blur(6px) brightness(0.6)`;
+        
+        // 동물 AI 제어
+        deer.className = 'animal-wrap';
+        birds.className = 'animal-wrap';
+        if (type === 'clear') {
+            gCtx.clearRect(0,0,width,height); // 수리
+        } else if (type === 'rain' || type === 'snow') {
+            birds.classList.add('hidden');
+            for(let i=0; i<(type==='rain'?400:200); i++) particles.push(new Particle(type));
+        } else if (type === 'hail') {
+            deer.classList.add('run-away');
+            birds.classList.add('run-away');
+            for(let i=0; i<100; i++) particles.push(new Particle('hail'));
+        }
+    }
+
+    // --- 파티클 물리 클래스 ---
+    class Particle {
+        constructor(type) {
+            this.type = type;
+            this.reset();
+        }
+        reset() {
+            this.x = Math.random() * width;
+            this.y = Math.random() * -height;
+            this.vx = (Math.random()-0.5) * 2;
+            if(this.type === 'rain') { this.vy = Math.random()*15+15; this.len = 20; }
+            else if(this.type === 'snow') { this.vy = Math.random()*2+1; this.r = Math.random()*3+2; }
+            else { this.vy = Math.random()*25+20; this.r = 4; } // Hail
+        }
+        update() {
+            this.y += this.vy;
+            this.x += this.vx;
+            
+            if (this.type === 'hail' && this.y > height * 0.2 && Math.random() > 0.992) {
+                drawFracture(this.x, this.y);
+                this.reset();
+            }
+            if (this.y > height) this.reset();
+        }
+        draw() {
+            wCtx.beginPath();
+            if(this.type === 'rain') {
+                wCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+                wCtx.moveTo(this.x, this.y); wCtx.lineTo(this.x + this.vx, this.y + this.len); wCtx.stroke();
+            } else {
+                wCtx.fillStyle = '#fff';
+                wCtx.arc(this.x, this.y, this.r || 2, 0, Math.PI*2); wCtx.fill();
+            }
+        }
+    }
+
+    // --- 천둥 시스템 ---
+    function toggleThunder(on) {
+        thunderOn = on;
+        if(on && weather !== 'clear') {
+            deer.classList.add('run-away');
+            triggerThunder();
+        }
+    }
+    function triggerThunder() {
+        if(!thunderOn || weather === 'clear') return;
+        flash.style.opacity = '1';
+        setTimeout(()=> flash.style.opacity = '0', 100);
+        setTimeout(()=> {
+            flash.style.opacity = '0.6';
+            setTimeout(()=> flash.style.opacity = '0', 50);
+        }, 150);
+        setTimeout(triggerThunder, Math.random()*8000 + 3000);
+    }
+
+    function animate() {
+        wCtx.clearRect(0,0,width,height);
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    setWeather('clear');
+    animate();
+</script>
 </body>
 </html>
