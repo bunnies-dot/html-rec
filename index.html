@@ -47,6 +47,56 @@
         button.active { background: var(--accent); color: #000; border-color: var(--accent); }
         .toggle-group { color: #fff; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; border-left: 1px solid #444; padding-left: 15px; }
         input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+
+        /* Lotto Styles */
+        #lotto-container {
+            position: absolute;
+            bottom: 120px; /* UI bar height + margin */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 99;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            text-align: center;
+            display: none; /* Initially hidden */
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #lotto-container.visible {
+            display: flex;
+        }
+
+        #lotto-container h3 {
+            margin: 0;
+            font-size: 16px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .lotto-numbers {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .lotto-number {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #eee;
+            color: #333;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
     </style>
 </head>
 <body>
@@ -79,10 +129,15 @@
             <button id="btn-rain" onclick="setWeather('rain')">🌧️ RAIN</button>
             <button id="btn-snow" onclick="setWeather('snow')">🌨️ SNOW</button>
             <button id="btn-hail" onclick="setWeather('hail')">⚪ HAIL</button>
+            <button id="btn-lotto" onclick="generateLottoNumbers()">🎲 LOTTO</button>
         </div>
         <label class="toggle-group">
             <input type="checkbox" id="thunder-check" onchange="toggleThunder(this.checked)"> ⚡ THUNDER
         </label>
+    </div>
+    <div id="lotto-container">
+        <h3>Lotto Numbers</h3>
+        <div class="lotto-numbers"></div>
     </div>
 </div>
 
@@ -95,12 +150,43 @@
     const flash = document.getElementById('flash');
     const deer = document.getElementById('deer-wrap');
     const birds = document.getElementById('bird-wrap');
+    const lottoContainer = document.getElementById('lotto-container');
 
     let width, height, particles = [], weather = 'clear', thunderOn = false;
 
     function resize() {
         width = wCanvas.width = gCanvas.width = window.innerWidth;
         height = wCanvas.height = gCanvas.height = window.innerHeight;
+    }
+
+    // --- Lotto Number Generator ---
+    function generateLottoNumbers() {
+        const numbers = new Set();
+        while(numbers.size < 6) {
+            numbers.add(Math.floor(Math.random() * 45) + 1);
+        }
+
+        const sortedNumbers = Array.from(numbers).sort((a, b) => a - b);
+        const numbersDiv = lottoContainer.querySelector('.lotto-numbers');
+        numbersDiv.innerHTML = ''; // Clear previous numbers
+
+        sortedNumbers.forEach(num => {
+            const numberElement = document.createElement('div');
+            numberElement.className = 'lotto-number';
+            numberElement.textContent = num;
+            // Bonus: color code numbers
+            let color;
+            if (num <= 10) color = '#f9d423';      // Yellow
+            else if (num <= 20) color = '#3498db'; // Blue
+            else if (num <= 30) color = '#e74c3c'; // Red
+            else if (num <= 40) color = '#555';    // Dark Gray
+            else color = '#2ecc71';                // Green
+            numberElement.style.backgroundColor = color;
+
+            numbersDiv.appendChild(numberElement);
+        });
+
+        lottoContainer.classList.add('visible');
     }
 
     // --- 알고리즘 기반 유리 파손 효과 (Fracture Algorithm) ---
@@ -147,6 +233,7 @@
         document.getElementById('btn-'+type).classList.add('active');
 
         bg.style.filter = (type === 'clear') ? 'blur(0px) brightness(1)' : `blur(6px) brightness(0.6)`;
+        lottoContainer.classList.remove('visible'); // Hide lotto on weather change
         
         // 동물 AI 제어
         deer.className = 'animal-wrap';
@@ -191,7 +278,7 @@
             wCtx.beginPath();
             if(this.type === 'rain') {
                 wCtx.strokeStyle = 'rgba(255,255,255,0.3)';
-                wCtx.moveTo(this.x, this.y); wCtx.lineTo(this.x + this.vx, this.y + this.len); wCtx.stroke();
+                wCtx.moveTo(.x, this.y); wCtx.lineTo(this.x + this.vx, this.y + this.len); wCtx.stroke();
             } else {
                 wCtx.fillStyle = '#fff';
                 wCtx.arc(this.x, this.y, this.r || 2, 0, Math.PI*2); wCtx.fill();
