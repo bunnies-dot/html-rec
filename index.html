@@ -2,328 +2,313 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Synergy Mark | Professional Watermark SaaS</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap" rel="stylesheet">
+    <title>SM NEO v1.01</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #6366f1; --accent: #f43f5e; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #e2e8f0; }
-        [data-theme='dark'] { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --border: #334155; }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; transition: 0.3s; }
-        body { background: var(--bg); color: var(--text); }
-        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        :root { --accent: #c084fc; --bg: #05070a; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: #e5e7eb; margin: 0; height: 100vh; overflow: hidden; }
+        .sidebar { width: 320px; background: rgba(13, 17, 23, 0.95); backdrop-filter: blur(25px); border-right: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; z-index: 50; }
+        .sidebar-content { flex: 1; overflow-y: auto; padding: 1.5rem; }
+        #viewport { position: relative; flex: 1; overflow: hidden; background: #000; cursor: grab; }
+        #viewport:active { cursor: grabbing; }
+        #canvas-wrap { position: absolute; transform-origin: 0 0; pointer-events: none; }
+        #zoom-box { position: absolute; border: 1px solid #fff; background: rgba(192, 132, 252, 0.3); pointer-events: none; display: none; z-index: 100; }
         
-        /* Navigation */
-        nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--border); }
-        .logo { font-size: 24px; font-weight: 900; color: var(--primary); cursor: pointer; }
-        .user-info { display: flex; align-items: center; gap: 15px; }
+        /* 우측 상단 조건부 프리뷰 */
+        #preview-pane { position: absolute; top: 20px; right: 20px; width: 200px; height: 140px; background: #111; border: 1px solid rgba(255,255,255,0.3); border-radius: 4px; overflow: hidden; cursor: pointer; display: none; z-index: 1000; box-shadow: 0 10px 40px rgba(0,0,0,0.8); }
+        #preview-canvas { width: 100%; height: 100%; object-fit: contain; opacity: 0.5; }
+        #preview-rect { position: absolute; border: 1px solid var(--accent); background: rgba(192, 132, 252, 0.1); pointer-events: none; }
 
-        /* Workspace Layout */
-        .main-layout { display: grid; grid-template-columns: 1fr 320px; gap: 30px; margin-top: 40px; }
-        @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
-
-        /* File Area */
-        .drop-box { border: 2px dashed var(--border); border-radius: 20px; padding: 60px; text-align: center; background: var(--card); cursor: pointer; position: relative; }
-        .drop-box:hover { border-color: var(--primary); background: rgba(99, 102, 241, 0.02); }
-        #canvas-preview { max-width: 100%; height: auto; border-radius: 12px; margin-top: 20px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-
-        /* Controls Area */
-        .panel { background: var(--card); padding: 25px; border-radius: 24px; border: 1px solid var(--border); height: fit-content; }
-        .panel-h3 { font-size: 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
-        .premium-tag { font-size: 10px; background: var(--accent); color: white; padding: 2px 6px; border-radius: 4px; }
-
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--sub-text); }
-        input[type="range"], select { width: 100%; cursor: pointer; }
-        .lock-overlay { opacity: 0.5; pointer-events: none; position: relative; }
-        .lock-msg { font-size: 11px; color: var(--accent); margin-top: 4px; display: none; }
-
-        /* Modal */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); display: none; justify-content: center; align-items: center; z-index: 5000; }
-        .modal { background: var(--card); padding: 40px; border-radius: 30px; width: 90%; max-width: 420px; text-align: center; }
-
-        /* Buttons */
-        .btn { padding: 14px 24px; border-radius: 14px; border: none; font-weight: 700; cursor: pointer; width: 100%; font-size: 15px; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-accent { background: var(--accent); color: white; margin-top: 15px; }
-        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); margin-top: 10px; }
-
-        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 12px 25px; border-radius: 10px; display: none; z-index: 6000; font-size: 14px; }
+        .ctrl-group { background: rgba(255,255,255,0.03); padding: 1.25rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 1rem; }
+        label { font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; display: block; margin-bottom: 0.75rem; }
+        .radio-group { display: flex; gap: 10px; font-size: 11px; margin-top: 5px; color: #94a3b8; }
     </style>
 </head>
-<body data-theme="light">
+<body class="flex" oncontextmenu="return false;">
 
-<div id="toast">알림 메시지</div>
+<div id="zoom-box"></div>
 
-<div class="container">
-    <nav>
-        <div class="logo">SYNERGY MARK <span style="font-size: 12px; font-weight: 400; color: var(--sub-text);">PRO v1.0</span></div>
-        <div class="user-info" id="nav-user">
-            <button class="btn btn-ghost" style="width:auto;" onclick="openModal('authModal')">로그인</button>
-        </div>
-    </nav>
+<div id="preview-pane" onclick="resetView()" title="Click to Reset View">
+    <canvas id="preview-canvas"></canvas>
+    <div id="preview-rect"></div>
+    <div class="absolute top-1 left-2 text-[8px] text-white/40 font-bold uppercase">Zoom Preview</div>
+</div>
 
-    <div class="main-layout">
-        <div class="work-area">
-            <div class="drop-box" id="drop-box" onclick="document.getElementById('file-input').click()">
-                <div id="drop-text">
-                    <p style="font-size: 40px;">📂</p>
-                    <p><b>PDF 또는 이미지</b>를 드래그하거나 클릭하세요.</p>
-                    <p style="font-size: 12px; color: var(--sub-text); margin-top: 10px;">무료 버전은 IP당 1일 2회 제한됩니다.</p>
-                </div>
-                <input type="file" id="file-input" hidden accept="image/*,application/pdf" onchange="handleMainFile(event)">
-            </div>
-            <div style="text-align: center;">
-                <canvas id="canvas-preview"></canvas>
-            </div>
-        </div>
+<aside class="sidebar">
+    <div class="sidebar-content">
+        <header class="mb-8 flex justify-between items-center">
+            <h1 class="text-2xl font-black italic tracking-tighter text-white">SM NEO <span class="text-purple-500 text-sm">v1.01</span></h1>
+        </header>
 
-        <div class="panel">
-            <div class="panel-h3">설정 <span id="usage-badge" style="font-size: 12px; font-weight: 400;">무료: 0/2</span></div>
+        <section class="ctrl-group">
+            <label>Source Image</label>
+            <button onclick="document.getElementById('inp-main').click()" class="w-full py-3 bg-white/5 border border-white/10 rounded-xl text-[10px] font-bold hover:bg-white/10 mb-3 uppercase">Load Image</button>
+            <input type="file" id="inp-main" class="hidden" accept="image/*" onchange="handleMainImg(event)">
             
-            <div class="form-group">
-                <label>워터마크 이미지</label>
-                <input type="file" id="wm-input" accept="image/*" onchange="handleWMFile(event)">
+            <div class="radio-group">
+                <span class="text-[9px] font-black">NEW LOAD SET:</span>
+                <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="keep-set" value="keep" checked> KEEP</label>
+                <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="keep-set" value="reset"> RESET</label>
             </div>
+        </section>
 
-            <div class="form-group">
-                <label>투명도</label>
-                <input type="range" id="p-opacity" min="0" max="1" step="0.1" value="0.5" oninput="renderPreview()">
+        <section class="ctrl-group">
+            <label>View Control</label>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="resetView()" class="py-2 bg-white/5 border border-white/10 rounded-lg text-[10px] font-bold hover:bg-white/10">FIT (F)</button>
+                <button onclick="zoom11()" class="py-2 bg-white/5 border border-white/10 rounded-lg text-[10px] font-bold hover:bg-white/10">1:1 (1)</button>
             </div>
+        </section>
 
-            <div class="form-group lock-overlay" id="premium-pos">
-                <label>위치 조절 <span class="premium-tag">PRO</span></label>
-                <select id="p-pos" onchange="renderPreview()">
-                    <option value="br">우측 하단</option>
-                    <option value="center">중앙 정렬</option>
-                    <option value="tile">바둑판식 배열</option>
-                </select>
-                <div class="lock-msg" id="lock-msg">결제 시 활성화됩니다.</div>
+        <section class="ctrl-group">
+            <label>Text Watermark</label>
+            <input type="text" id="wm-text" value="" placeholder="Type text..." class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-xs text-white mb-4 outline-none" oninput="render()">
+            <div class="space-y-4">
+                <input type="range" id="font-size" min="10" max="300" value="60" oninput="render()">
+                <input type="range" id="txt-opacity" min="0" max="100" value="70" oninput="render()">
             </div>
+        </section>
 
-            <div class="form-group lock-overlay" id="premium-rotate">
-                <label>회전도 <span class="premium-tag">PRO</span></label>
-                <input type="range" id="p-rotate" min="0" max="360" value="0" oninput="renderPreview()">
+        <section class="ctrl-group">
+            <label>Forensic Scan</label>
+            <button onclick="decodePixels()" class="w-full py-3 bg-green-600/20 text-green-300 border border-green-500/30 rounded-xl text-[10px] font-black hover:bg-green-600 transition-all uppercase">Start Scan</button>
+            <div id="decoded-result" class="mt-3 p-3 bg-black/60 rounded-lg text-[11px] text-green-400 font-mono hidden border border-green-900/30">
+                <div class="text-[9px] text-gray-500 mb-1 uppercase">Found Data:</div>
+                <span id="decode-val" class="break-all"></span>
             </div>
-
-            <button class="btn btn-primary" id="download-btn" onclick="startDownload()">결과물 다운로드</button>
-            <button class="btn btn-accent" id="pro-btn" onclick="openModal('payModal')">Upgrade to PRO</button>
-        </div>
+        </section>
     </div>
-</div>
-
-<div class="modal-overlay" id="payModal">
-    <div class="modal">
-        <h2 style="color:var(--accent);">👑 PRO 플랜으로 업그레이드</h2>
-        <p style="margin: 15px 0; color: var(--sub-text);">오늘의 무료 횟수를 모두 소모하셨나요?<br>프리미엄은 한계가 없습니다.</p>
-        <div style="text-align: left; background: var(--bg); padding: 20px; border-radius: 15px; margin-bottom: 25px;">
-            <p>✅ IP 기반 제한 완전 해제</p>
-            <p>✅ 대용량 PDF (100MB+) 지원</p>
-            <p>✅ 워터마크 회전 및 바둑판 배열</p>
-            <p>✅ <b>일괄 처리 (Batch Mode)</b></p>
-        </div>
-        <button class="btn btn-primary" onclick="simulatePayment()">월 9,900원 결제하기</button>
-        <button class="btn btn-ghost" onclick="closeModal('payModal')">닫기</button>
+    <div class="p-6 bg-black border-t border-white/5">
+        <button onclick="saveWithEncoding()" class="w-full py-4 bg-white text-black rounded-xl font-black text-xs hover:bg-purple-400 transition-all uppercase text-center">Export PNG</button>
     </div>
-</div>
+</aside>
 
-<div class="modal-overlay" id="authModal">
-    <div class="modal">
-        <h2>로그인</h2>
-        <div style="margin: 20px 0;">
-            <input type="text" id="uid" placeholder="아이디" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid var(--border); border-radius:8px;">
-            <input type="password" id="upw" placeholder="비밀번호" style="width:100%; padding:12px; border:1px solid var(--border); border-radius:8px;">
-        </div>
-        <button class="btn btn-primary" onclick="login()">로그인</button>
-        <button class="btn btn-ghost" onclick="closeModal('authModal')">취onClose</button>
-    </div>
-</div>
+<main id="viewport">
+    <div id="canvas-wrap" class="hidden"><canvas id="main-cvs"></canvas></div>
+</main>
 
 <script>
-    let mainData = null; // 이미지 객체 또는 PDF ArrayBuffer
-    let wmImage = null;
-    let isPDF = false;
-    let isPremium = false;
-    let userIP = "unknown";
-    
-    // --- 1. IP 기반 사용량 체크 (SaaS 핵심 로직) ---
-    async function initUsage() {
-        try {
-            const res = await fetch('https://api.ipify.org?format=json');
-            const data = await res.json();
-            userIP = data.ip;
-        } catch(e) { userIP = "local-dev"; }
+    const state = { 
+        main: null, pos: { x: 0, y: 0 }, view: { x: 0, y: 0, scale: 1 }, 
+        baseScale: 1, isPanning: false, isZooming: false, 
+        startMouse: { x: 0, y: 0 }, zoomOrigin: { x: 0, y: 0 } 
+    };
+    const viewport = document.getElementById('viewport');
+    const wrap = document.getElementById('canvas-wrap');
+    const cvs = document.getElementById('main-cvs');
+    const ctx = cvs.getContext('2d', { willReadFrequently: true });
+    const zoomBox = document.getElementById('zoom-box');
+    const prePane = document.getElementById('preview-pane');
+    const preCvs = document.getElementById('preview-canvas');
+    const preRect = document.getElementById('preview-rect');
 
-        updateUsageUI();
-        checkPremiumStatus();
-    }
-
-    function updateUsageUI() {
-        const usage = JSON.parse(localStorage.getItem('usage_' + userIP) || '0');
-        document.getElementById('usage-badge').innerText = `무료: ${usage}/2`;
-        
-        if (usage >= 2 && !isPremium) {
-            document.getElementById('download-btn').innerText = "무료 한도 초과 (PRO 필요)";
-            document.getElementById('download-btn').style.background = "#94a3b8";
-        }
-    }
-
-    // --- 2. 파일 처리 엔진 ---
-    function handleMainFile(e) {
+    function handleMainImg(e) {
         const file = e.target.files[0];
-        if(!file) return;
-        isPDF = file.type === 'application/pdf';
+        if (!file) return;
         
-        if (isPDF) {
-            const reader = new FileReader();
-            reader.onload = (ev) => { mainData = ev.target.result; renderPreview(); };
-            reader.readAsArrayBuffer(file);
-        } else {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const img = new Image();
-                img.onload = () => { mainData = img; renderPreview(); };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+        const shouldReset = document.querySelector('input[name="keep-set"]:checked').value === 'reset';
+        if(shouldReset) {
+            document.getElementById('wm-text').value = "";
+            document.getElementById('font-size').value = 60;
+            document.getElementById('txt-opacity').value = 70;
+            document.getElementById('decoded-result').classList.add('hidden');
         }
-        document.getElementById('drop-text').style.display = 'none';
-        document.getElementById('canvas-preview').style.display = 'inline-block';
-    }
 
-    function handleWMFile(e) {
-        const file = e.target.files[0];
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = (f) => {
             const img = new Image();
-            img.onload = () => { wmImage = img; renderPreview(); };
-            img.src = ev.target.result;
+            img.onload = () => {
+                state.main = img;
+                cvs.width = img.width; cvs.height = img.height;
+                state.pos = { x: img.width/2, y: img.height/2 };
+                wrap.classList.remove('hidden');
+                preCvs.width = img.width; preCvs.height = img.height;
+                preCvs.getContext('2d').drawImage(img, 0, 0);
+                resetView(); render();
+            };
+            img.src = f.target.result;
         };
         reader.readAsDataURL(file);
     }
 
-    // --- 3. 렌더링 엔진 (Canvas 기반 미리보기) ---
-    function renderPreview() {
-        const canvas = document.getElementById('canvas-preview');
-        const ctx = canvas.getContext('2d');
-        if(!mainData) return;
+    // 단축키 이벤트 리스너 복구
+    window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.key.toLowerCase() === 'f') resetView();
+        if (e.key === '1') zoom11();
+    });
 
-        if(!isPDF) {
-            canvas.width = mainData.width;
-            canvas.height = mainData.height;
-            ctx.drawImage(mainData, 0, 0);
-            
-            if(wmImage) {
-                drawWatermark(ctx, canvas.width, canvas.height);
+    viewport.onmousedown = (e) => {
+        if (!state.main) return;
+        const rect = viewport.getBoundingClientRect();
+        if (e.button === 0) { 
+            state.isPanning = true;
+            state.startMouse = { x: e.clientX, y: e.clientY };
+            state.pos.x = (e.clientX - rect.left - state.view.x) / state.view.scale;
+            state.pos.y = (e.clientY - rect.top - state.view.y) / state.view.scale;
+            render();
+        } else if (e.button === 2) { 
+            state.isZooming = true;
+            state.zoomOrigin = { x: e.clientX, y: e.clientY };
+        }
+    };
+
+    window.onmousemove = (e) => {
+        if (state.isPanning) {
+            state.view.x += e.clientX - state.startMouse.x;
+            state.view.y += e.clientY - state.startMouse.y;
+            state.startMouse = { x: e.clientX, y: e.clientY };
+            updateTransform();
+        } else if (state.isZooming) {
+            zoomBox.style.display = 'block';
+            zoomBox.style.left = Math.min(e.clientX, state.zoomOrigin.x) + 'px';
+            zoomBox.style.top = Math.min(e.clientY, state.zoomOrigin.y) + 'px';
+            zoomBox.style.width = Math.abs(e.clientX - state.zoomOrigin.x) + 'px';
+            zoomBox.style.height = Math.abs(e.clientY - state.zoomOrigin.y) + 'px';
+        }
+    };
+
+    window.onmouseup = (e) => {
+        if (state.isZooming) {
+            const w = Math.abs(e.clientX - state.zoomOrigin.x);
+            const h = Math.abs(e.clientY - state.zoomOrigin.y);
+            if (w > 15 && h > 15) {
+                const rect = viewport.getBoundingClientRect();
+                const zoomX = Math.min(e.clientX, state.zoomOrigin.x) - rect.left;
+                const zoomY = Math.min(e.clientY, state.zoomOrigin.y) - rect.top;
+                const centerX = (zoomX + w/2 - state.view.x) / state.view.scale;
+                const centerY = (zoomY + h/2 - state.view.y) / state.view.scale;
+                const newScale = Math.min(viewport.clientWidth / w, viewport.clientHeight / h) * state.view.scale * 0.95;
+                state.view.scale = newScale;
+                state.view.x = viewport.clientWidth / 2 - centerX * newScale;
+                state.view.y = viewport.clientHeight / 2 - centerY * newScale;
+                updateTransform();
             }
-        } else {
-            // PDF는 보안상 다운로드 시에만 합성하고 미리보기는 더미 노출 (서버 부하 방지용 시뮬레이션)
-            canvas.width = 500; canvas.height = 300;
-            ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0,0,500,300);
-            ctx.fillStyle = "#64748b"; ctx.fillText("PDF 문서 준비됨 (다운로드 시 워터마크 적용)", 150, 150);
+            zoomBox.style.display = 'none';
         }
+        state.isPanning = false; state.isZooming = false;
+    };
+
+    viewport.onwheel = (e) => {
+        if (!state.main) return;
+        e.preventDefault();
+        const factor = Math.pow(1.1, -e.deltaY / 100);
+        const rect = viewport.getBoundingClientRect();
+        const mx = e.clientX - rect.left; const my = e.clientY - rect.top;
+        const newScale = state.view.scale * factor;
+        state.view.x = mx - (mx - state.view.x) * (newScale / state.view.scale);
+        state.view.y = my - (my - state.view.y) * (newScale / state.view.scale);
+        state.view.scale = newScale;
+        updateTransform();
+    };
+
+    function render() {
+        if (!state.main) return;
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        ctx.drawImage(state.main, 0, 0);
+        const text = document.getElementById('wm-text').value;
+        if (text) {
+            ctx.save();
+            ctx.globalAlpha = document.getElementById('txt-opacity').value / 100;
+            ctx.fillStyle = "white";
+            ctx.font = `bold ${document.getElementById('font-size').value}px Inter, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, state.pos.x, state.pos.y);
+            ctx.restore();
+        }
+        updatePreview();
     }
 
-    function drawWatermark(ctx, cw, ch) {
-        const opacity = document.getElementById('p-opacity').value;
-        const pos = document.getElementById('p-pos').value;
-        const rotate = document.getElementById('p-rotate').value;
-        
-        const w = cw * 0.2;
-        const h = (wmImage.height / wmImage.width) * w;
-        
-        ctx.save();
-        ctx.globalAlpha = opacity;
-        
-        if(pos === 'center') {
-            ctx.translate(cw/2, ch/2);
-            ctx.rotate(rotate * Math.PI / 180);
-            ctx.drawImage(wmImage, -w/2, -h/2, w, h);
-        } else {
-            ctx.drawImage(wmImage, cw - w - 20, ch - h - 20, w, h);
-        }
-        ctx.restore();
+    function updateTransform() { 
+        wrap.style.transform = `translate(${state.view.x}px, ${state.view.y}px) scale(${state.view.scale})`; 
+        updatePreview();
     }
 
-    // --- 4. 다운로드 및 비즈니스 로직 ---
-    async function startDownload() {
-        const usage = JSON.parse(localStorage.getItem('usage_' + userIP) || '0');
-        if (usage >= 2 && !isPremium) {
-            openModal('payModal');
-            return;
-        }
-
-        if(isPDF) {
-            await processPDF();
+    function updatePreview() {
+        if(!state.main) return;
+        if (state.view.scale > state.baseScale * 1.05) {
+            prePane.style.display = 'block';
+            const pRect = preCvs.getBoundingClientRect();
+            const s = pRect.width / state.main.width;
+            const vx = -state.view.x / (state.view.scale / s);
+            const vy = -state.view.y / (state.view.scale / s);
+            const vw = viewport.clientWidth / (state.view.scale / s);
+            const vh = viewport.clientHeight / (state.view.scale / s);
+            preRect.style.left = Math.max(0, vx) + 'px';
+            preRect.style.top = Math.max(0, vy) + 'px';
+            preRect.style.width = Math.min(pRect.width, vw) + 'px';
+            preRect.style.height = Math.min(pRect.height, vh) + 'px';
         } else {
-            const canvas = document.getElementById('canvas-preview');
-            const link = document.createElement('a');
-            link.download = 'synergy_marked.png';
-            link.href = canvas.toDataURL();
-            link.click();
+            prePane.style.display = 'none';
         }
-
-        // 사용량 증가
-        if(!isPremium) {
-            localStorage.setItem('usage_' + userIP, usage + 1);
-            updateUsageUI();
-        }
-        showToast("다운로드가 완료되었습니다!");
+    }
+    
+    function resetView() {
+        if(!state.main) return;
+        const s = Math.min((viewport.clientWidth - 40) / state.main.width, (viewport.clientHeight - 40) / state.main.height);
+        state.view.scale = s; state.baseScale = s;
+        state.view.x = (viewport.clientWidth - state.main.width * s) / 2; state.view.y = (viewport.clientHeight - state.main.height * s) / 2;
+        updateTransform();
     }
 
-    async function processPDF() {
-        const pdfDoc = await PDFLib.PDFDocument.load(mainData);
-        const wmBytes = await fetch(wmImage.src).then(res => res.arrayBuffer());
-        const wmEmbed = await pdfDoc.embedPng(wmBytes);
-        
-        const pages = pdfDoc.getPages();
-        pages.forEach(page => {
-            const { width, height } = page.getSize();
-            page.drawImage(wmEmbed, {
-                x: width - 120, y: 20, width: 100, height: 40, opacity: parseFloat(document.getElementById('p-opacity').value)
-            });
-        });
-        
-        const pdfBytes = await pdfDoc.save();
-        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+    function zoom11() {
+        if(!state.main) return;
+        state.view.scale = 1;
+        state.view.x = (viewport.clientWidth - state.main.width) / 2;
+        state.view.y = (viewport.clientHeight - state.main.height) / 2;
+        updateTransform();
+    }
+
+    function saveWithEncoding() {
+        if(!state.main) return;
+        render();
+        const text = document.getElementById('wm-text').value;
+        const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+        const pixels = imgData.data;
+        const bytes = new TextEncoder().encode(text);
+        const len = bytes.length;
+        let bin = len.toString(2).padStart(16, '0');
+        for (let b of bytes) bin += b.toString(2).padStart(8, '0');
+        for (let i = 0; i < bin.length; i++) {
+            pixels[i * 4] = (pixels[i * 4] & 0xFE) | parseInt(bin[i]);
+        }
+        ctx.putImageData(imgData, 0, 0);
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = "marked_document.pdf";
+        link.download = `SM_V202.png`;
+        link.href = cvs.toDataURL('image/png');
         link.click();
     }
 
-    // --- 5. 결제 및 회원 로직 ---
-    function simulatePayment() {
-        showToast("결제 승인 중...");
-        setTimeout(() => {
-            isPremium = true;
-            localStorage.setItem('wm_premium', 'true');
-            checkPremiumStatus();
-            closeModal('payModal');
-            showToast("👑 프리미엄 회원이 되신 것을 환영합니다!");
-        }, 1500);
-    }
+    function decodePixels() {
+        if (!state.main) return;
+        const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+        const pixels = imgData.data;
+        let lenBin = "";
+        for (let i = 0; i < 16; i++) lenBin += (pixels[i * 4] & 1).toString();
+        const dataLen = parseInt(lenBin, 2);
+        
+        if (dataLen <= 0 || dataLen > 10000) { 
+            alert("❌ 검출 실패: 데이터가 없거나 형식이 일치하지 않습니다."); 
+            document.getElementById('decoded-result').classList.add('hidden');
+            return; 
+        }
 
-    function checkPremiumStatus() {
-        isPremium = localStorage.getItem('wm_premium') === 'true';
-        if(isPremium) {
-            document.querySelectorAll('.lock-overlay').forEach(el => el.style.opacity = '1');
-            document.querySelectorAll('.lock-overlay').forEach(el => el.style.pointerEvents = 'all');
-            document.querySelectorAll('.lock-msg').forEach(el => el.style.display = 'none');
-            document.getElementById('pro-btn').style.display = 'none';
-            document.getElementById('download-btn').style.background = "var(--primary)";
-            document.getElementById('download-btn').innerText = "무제한 다운로드 시작";
-        } else {
-            document.getElementById('lock-msg').style.display = 'block';
+        const bytes = new Uint8Array(dataLen);
+        for (let i = 0; i < dataLen; i++) {
+            let byteBin = "";
+            for (let j = 0; j < 8; j++) byteBin += (pixels[(16 + i * 8 + j) * 4] & 1).toString();
+            bytes[i] = parseInt(byteBin, 2);
+        }
+        
+        try {
+            const decodedText = new TextDecoder().decode(bytes);
+            document.getElementById('decode-val').innerText = decodedText;
+            document.getElementById('decoded-result').classList.remove('hidden');
+        } catch (e) {
+            alert("❌ 오류: 데이터 해석 실패.");
         }
     }
-
-    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
-    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
-    function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(()=>t.style.display='none', 2500); }
-    function login() { localStorage.setItem('wm_user', document.getElementById('uid').value); location.reload(); }
-
-    initUsage();
 </script>
 </body>
 </html>
