@@ -2,230 +2,328 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>The Living Window - Final Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synergy Mark | Professional Watermark SaaS</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        :root { --accent: #00d2ff; --panel-bg: rgba(10, 10, 20, 0.95); }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1a2a6c; }
-
-        /* 1. 배경 레이어 (안정적인 소스 + CSS 백업) */
-        #bg-image { 
-            position: absolute; width: 100%; height: 100%; 
-            background: linear-gradient(to bottom, #4facfe 0%, #00f2fe 100%), 
-                        url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=2500&q=80');
-            background-blend-mode: overlay; background-size: cover; background-position: center;
-            transition: filter 1s ease, transform 0.5s ease; z-index: 0;
-        }
-
-        canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
-        #weather-canvas { z-index: 10; }
-        #glass-canvas { z-index: 25; filter: drop-shadow(0 0 2px white); }
-        #flash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #fff; opacity: 0; z-index: 50; pointer-events: none; }
-
-        /* UI 및 로또 패널 */
-        #ui {
-            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 100;
-            background: var(--panel-bg); padding: 15px 30px; border-radius: 50px;
-            display: flex; gap: 15px; align-items: center; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-            backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1);
-        }
-        button { 
-            background: rgba(255,255,255,0.08); border: none; color: #fff; padding: 12px 22px; 
-            border-radius: 25px; cursor: pointer; transition: 0.3s; font-weight: 600; font-size: 14px;
-        }
-        button.active { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent); }
+        :root { --primary: #6366f1; --accent: #f43f5e; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #e2e8f0; }
+        [data-theme='dark'] { --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --border: #334155; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', sans-serif; transition: 0.3s; }
+        body { background: var(--bg); color: var(--text); }
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
         
-        #lotto-panel {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            background: rgba(15, 15, 30, 0.98); padding: 35px; border-radius: 30px;
-            border: 2px solid var(--accent); z-index: 200; display: none; text-align: center;
-            box-shadow: 0 0 100px rgba(0,0,0,0.9); backdrop-filter: blur(20px);
-        }
-        .lotto-row { display: flex; gap: 12px; margin: 15px 0; justify-content: center; }
-        .ball { 
-            width: 45px; height: 45px; border-radius: 50%; font-weight: bold; 
-            display: flex; align-items: center; justify-content: center; color: #000;
-            background: radial-gradient(circle at 30% 30%, #ffffff, #a8c0ff);
-            box-shadow: 2px 4px 10px rgba(0,0,0,0.3); font-size: 16px;
-        }
+        /* Navigation */
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--border); }
+        .logo { font-size: 24px; font-weight: 900; color: var(--primary); cursor: pointer; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+
+        /* Workspace Layout */
+        .main-layout { display: grid; grid-template-columns: 1fr 320px; gap: 30px; margin-top: 40px; }
+        @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
+
+        /* File Area */
+        .drop-box { border: 2px dashed var(--border); border-radius: 20px; padding: 60px; text-align: center; background: var(--card); cursor: pointer; position: relative; }
+        .drop-box:hover { border-color: var(--primary); background: rgba(99, 102, 241, 0.02); }
+        #canvas-preview { max-width: 100%; height: auto; border-radius: 12px; margin-top: 20px; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+
+        /* Controls Area */
+        .panel { background: var(--card); padding: 25px; border-radius: 24px; border: 1px solid var(--border); height: fit-content; }
+        .panel-h3 { font-size: 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+        .premium-tag { font-size: 10px; background: var(--accent); color: white; padding: 2px 6px; border-radius: 4px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--sub-text); }
+        input[type="range"], select { width: 100%; cursor: pointer; }
+        .lock-overlay { opacity: 0.5; pointer-events: none; position: relative; }
+        .lock-msg { font-size: 11px; color: var(--accent); margin-top: 4px; display: none; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); display: none; justify-content: center; align-items: center; z-index: 5000; }
+        .modal { background: var(--card); padding: 40px; border-radius: 30px; width: 90%; max-width: 420px; text-align: center; }
+
+        /* Buttons */
+        .btn { padding: 14px 24px; border-radius: 14px; border: none; font-weight: 700; cursor: pointer; width: 100%; font-size: 15px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-accent { background: var(--accent); color: white; margin-top: 15px; }
+        .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); margin-top: 10px; }
+
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 12px 25px; border-radius: 10px; display: none; z-index: 6000; font-size: 14px; }
     </style>
 </head>
-<body>
+<body data-theme="light">
 
-<div id="viewport">
-    <div id="bg-image"></div>
-    <canvas id="weather-canvas"></canvas>
-    <canvas id="glass-canvas"></canvas>
-    <div id="flash"></div>
+<div id="toast">알림 메시지</div>
 
-    <div id="ui">
-        <button id="btn-clear" class="active" onclick="setWeather('clear')">☀️ 맑음</button>
-        <button id="btn-rain" onclick="setWeather('rain')">🌧️ 비</button>
-        <button id="btn-snow" onclick="setWeather('snow')">🌨️ 눈</button>
-        <button id="btn-hail" onclick="setWeather('hail')">⚪ 우박</button>
-        <button onclick="toggleLotto()" style="background: #ffcc00; color: #000;">🎲 로또</button>
-        <label style="color:white; font-size:12px; margin-left:10px; cursor:pointer;">
-            <input type="checkbox" id="thunder-toggle" onchange="toggleThunder(this.checked)"> 천둥번개
-        </label>
+<div class="container">
+    <nav>
+        <div class="logo">SYNERGY MARK <span style="font-size: 12px; font-weight: 400; color: var(--sub-text);">PRO v1.0</span></div>
+        <div class="user-info" id="nav-user">
+            <button class="btn btn-ghost" style="width:auto;" onclick="openModal('authModal')">로그인</button>
+        </div>
+    </nav>
+
+    <div class="main-layout">
+        <div class="work-area">
+            <div class="drop-box" id="drop-box" onclick="document.getElementById('file-input').click()">
+                <div id="drop-text">
+                    <p style="font-size: 40px;">📂</p>
+                    <p><b>PDF 또는 이미지</b>를 드래그하거나 클릭하세요.</p>
+                    <p style="font-size: 12px; color: var(--sub-text); margin-top: 10px;">무료 버전은 IP당 1일 2회 제한됩니다.</p>
+                </div>
+                <input type="file" id="file-input" hidden accept="image/*,application/pdf" onchange="handleMainFile(event)">
+            </div>
+            <div style="text-align: center;">
+                <canvas id="canvas-preview"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-h3">설정 <span id="usage-badge" style="font-size: 12px; font-weight: 400;">무료: 0/2</span></div>
+            
+            <div class="form-group">
+                <label>워터마크 이미지</label>
+                <input type="file" id="wm-input" accept="image/*" onchange="handleWMFile(event)">
+            </div>
+
+            <div class="form-group">
+                <label>투명도</label>
+                <input type="range" id="p-opacity" min="0" max="1" step="0.1" value="0.5" oninput="renderPreview()">
+            </div>
+
+            <div class="form-group lock-overlay" id="premium-pos">
+                <label>위치 조절 <span class="premium-tag">PRO</span></label>
+                <select id="p-pos" onchange="renderPreview()">
+                    <option value="br">우측 하단</option>
+                    <option value="center">중앙 정렬</option>
+                    <option value="tile">바둑판식 배열</option>
+                </select>
+                <div class="lock-msg" id="lock-msg">결제 시 활성화됩니다.</div>
+            </div>
+
+            <div class="form-group lock-overlay" id="premium-rotate">
+                <label>회전도 <span class="premium-tag">PRO</span></label>
+                <input type="range" id="p-rotate" min="0" max="360" value="0" oninput="renderPreview()">
+            </div>
+
+            <button class="btn btn-primary" id="download-btn" onclick="startDownload()">결과물 다운로드</button>
+            <button class="btn btn-accent" id="pro-btn" onclick="openModal('payModal')">Upgrade to PRO</button>
+        </div>
     </div>
 </div>
 
-<div id="lotto-panel">
-    <h2 style="color:var(--accent); margin-top:0;">행운의 로또 번호</h2>
-    <div id="lotto-display"></div>
-    <div style="margin-top:25px; display:flex; gap:10px; justify-content:center;">
-        <button onclick="generateLotto()" style="background:var(--accent); color:#000;">번호 재생성</button>
-        <button onclick="toggleLotto()">창 닫기</button>
+<div class="modal-overlay" id="payModal">
+    <div class="modal">
+        <h2 style="color:var(--accent);">👑 PRO 플랜으로 업그레이드</h2>
+        <p style="margin: 15px 0; color: var(--sub-text);">오늘의 무료 횟수를 모두 소모하셨나요?<br>프리미엄은 한계가 없습니다.</p>
+        <div style="text-align: left; background: var(--bg); padding: 20px; border-radius: 15px; margin-bottom: 25px;">
+            <p>✅ IP 기반 제한 완전 해제</p>
+            <p>✅ 대용량 PDF (100MB+) 지원</p>
+            <p>✅ 워터마크 회전 및 바둑판 배열</p>
+            <p>✅ <b>일괄 처리 (Batch Mode)</b></p>
+        </div>
+        <button class="btn btn-primary" onclick="simulatePayment()">월 9,900원 결제하기</button>
+        <button class="btn btn-ghost" onclick="closeModal('payModal')">닫기</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="authModal">
+    <div class="modal">
+        <h2>로그인</h2>
+        <div style="margin: 20px 0;">
+            <input type="text" id="uid" placeholder="아이디" style="width:100%; padding:12px; margin-bottom:10px; border:1px solid var(--border); border-radius:8px;">
+            <input type="password" id="upw" placeholder="비밀번호" style="width:100%; padding:12px; border:1px solid var(--border); border-radius:8px;">
+        </div>
+        <button class="btn btn-primary" onclick="login()">로그인</button>
+        <button class="btn btn-ghost" onclick="closeModal('authModal')">취onClose</button>
     </div>
 </div>
 
 <script>
-    const wCanvas = document.getElementById('weather-canvas');
-    const gCanvas = document.getElementById('glass-canvas');
-    const wCtx = wCanvas.getContext('2d');
-    const gCtx = gCanvas.getContext('2d');
-    const bg = document.getElementById('bg-image');
-    const flash = document.getElementById('flash');
+    let mainData = null; // 이미지 객체 또는 PDF ArrayBuffer
+    let wmImage = null;
+    let isPDF = false;
+    let isPremium = false;
+    let userIP = "unknown";
+    
+    // --- 1. IP 기반 사용량 체크 (SaaS 핵심 로직) ---
+    async function initUsage() {
+        try {
+            const res = await fetch('https://api.ipify.org?format=json');
+            const data = await res.json();
+            userIP = data.ip;
+        } catch(e) { userIP = "local-dev"; }
 
-    let width, height, particles = [], weather = 'clear', thunderOn = false;
-
-    function resize() {
-        width = wCanvas.width = gCanvas.width = window.innerWidth;
-        height = wCanvas.height = gCanvas.height = window.innerHeight;
+        updateUsageUI();
+        checkPremiumStatus();
     }
 
-    // --- 리얼한 동물 AI 로직 ---
-    class Animal {
-        constructor(type, x, y) {
-            this.type = type; this.x = x; this.y = y;
-            this.baseY = y; this.scale = type === 'deer' ? 1.5 : 0.8;
-            this.breath = 0; this.scared = false; this.opacity = 1;
-        }
-        draw() {
-            if (this.opacity <= 0) return;
-            wCtx.save();
-            wCtx.globalAlpha = this.opacity;
-            wCtx.translate(this.x, this.y + Math.sin(this.breath) * 3);
-            wCtx.scale(this.scale, this.scale);
-            wCtx.fillStyle = '#0a0a0a'; // 실루엣
-            
-            if (this.type === 'deer') {
-                wCtx.beginPath();
-                wCtx.ellipse(0, 0, 30, 20, 0, 0, Math.PI*2); // 몸
-                wCtx.ellipse(25, -25, 10, 20, Math.PI/4, 0, Math.PI*2); // 목
-                wCtx.arc(35, -45, 8, 0, Math.PI*2); // 머리
-                wCtx.fillRect(-20, 10, 4, 30); wCtx.fillRect(10, 10, 4, 30); // 다리
-                wCtx.fill();
-            } else {
-                wCtx.beginPath(); wCtx.arc(0, 0, 10, 0, Math.PI*2); wCtx.fill(); // 새
-                wCtx.moveTo(-10, 0); wCtx.quadraticCurveTo(0, -20, 10, 0); wCtx.stroke(); // 날개
-            }
-            wCtx.restore();
-            this.breath += 0.05;
-            if (this.scared) { this.x -= 8; this.opacity -= 0.02; }
-        }
-    }
-    let animals = [];
-
-    // --- 리얼한 유리 파편 효과 ---
-    function crackGlass(x, y) {
-        gCtx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-        gCtx.lineWidth = 1;
-        // 방사형 균열
-        for(let i=0; i<12; i++) {
-            let angle = (i / 12) * Math.PI * 2 + Math.random() * 0.5;
-            let len = Math.random() * 120 + 50;
-            gCtx.beginPath();
-            gCtx.moveTo(x, y);
-            gCtx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
-            gCtx.stroke();
-        }
-        // 충격 지점 파손
-        gCtx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-        gCtx.beginPath(); gCtx.arc(x, y, 20, 0, Math.PI*2); gCtx.fill();
-    }
-
-    // --- 날씨 엔진 ---
-    class Particle {
-        constructor(type) { this.type = type; this.reset(); }
-        reset() {
-            this.x = Math.random() * width; this.y = Math.random() * -height;
-            this.v = this.type === 'hail' ? Math.random()*15 + 20 : (this.type === 'rain' ? 20 : 3);
-            this.size = this.type === 'hail' ? 5 : 2;
-        }
-        update() {
-            this.y += this.v;
-            if (this.type === 'hail' && this.y > height * 0.4 && Math.random() > 0.996) crackGlass(this.x, this.y);
-            if (this.y > height) this.reset();
-        }
-        draw() {
-            wCtx.beginPath();
-            wCtx.fillStyle = this.type === 'rain' ? 'rgba(174,194,224,0.6)' : '#fff';
-            wCtx.arc(this.x, this.y, this.size, 0, Math.PI*2);
-            wCtx.fill();
+    function updateUsageUI() {
+        const usage = JSON.parse(localStorage.getItem('usage_' + userIP) || '0');
+        document.getElementById('usage-badge').innerText = `무료: ${usage}/2`;
+        
+        if (usage >= 2 && !isPremium) {
+            document.getElementById('download-btn').innerText = "무료 한도 초과 (PRO 필요)";
+            document.getElementById('download-btn').style.background = "#94a3b8";
         }
     }
 
-    function setWeather(type) {
-        weather = type; particles = [];
-        wCtx.clearRect(0,0,width,height);
-        document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-        if(document.getElementById('btn-'+type)) document.getElementById('btn-'+type).classList.add('active');
-
-        bg.style.filter = type === 'clear' ? 'blur(0px) brightness(1)' : 'blur(10px) brightness(0.4)';
-        if (type === 'clear') {
-            gCtx.clearRect(0,0,width,height);
-            animals = [new Animal('deer', width*0.2, height-150), new Animal('bird', width*0.7, 100)];
+    // --- 2. 파일 처리 엔진 ---
+    function handleMainFile(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+        isPDF = file.type === 'application/pdf';
+        
+        if (isPDF) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { mainData = ev.target.result; renderPreview(); };
+            reader.readAsArrayBuffer(file);
         } else {
-            for(let i=0; i<300; i++) particles.push(new Particle(type));
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => { mainData = img; renderPreview(); };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
         }
+        document.getElementById('drop-text').style.display = 'none';
+        document.getElementById('canvas-preview').style.display = 'inline-block';
     }
 
-    // --- 로또 생성기 (5세트) ---
-    function toggleLotto() {
-        const panel = document.getElementById('lotto-panel');
-        const isShow = panel.style.display === 'block';
-        panel.style.display = isShow ? 'none' : 'block';
-        if (!isShow) generateLotto();
+    function handleWMFile(e) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => { wmImage = img; renderPreview(); };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
     }
 
-    function generateLotto() {
-        const display = document.getElementById('lotto-display');
-        display.innerHTML = '';
-        for (let i = 0; i < 5; i++) {
-            let nums = [];
-            while(nums.length < 6) {
-                let r = Math.floor(Math.random() * 45) + 1;
-                if(!nums.includes(r)) nums.push(r);
+    // --- 3. 렌더링 엔진 (Canvas 기반 미리보기) ---
+    function renderPreview() {
+        const canvas = document.getElementById('canvas-preview');
+        const ctx = canvas.getContext('2d');
+        if(!mainData) return;
+
+        if(!isPDF) {
+            canvas.width = mainData.width;
+            canvas.height = mainData.height;
+            ctx.drawImage(mainData, 0, 0);
+            
+            if(wmImage) {
+                drawWatermark(ctx, canvas.width, canvas.height);
             }
-            nums.sort((a,b)=>a-b);
-            let row = document.createElement('div');
-            row.className = 'lotto-row';
-            nums.forEach(n => { row.innerHTML += `<div class="ball">${n}</div>`; });
-            display.appendChild(row);
+        } else {
+            // PDF는 보안상 다운로드 시에만 합성하고 미리보기는 더미 노출 (서버 부하 방지용 시뮬레이션)
+            canvas.width = 500; canvas.height = 300;
+            ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0,0,500,300);
+            ctx.fillStyle = "#64748b"; ctx.fillText("PDF 문서 준비됨 (다운로드 시 워터마크 적용)", 150, 150);
         }
     }
 
-    // --- 천둥 엔진 ---
-    function toggleThunder(on) { thunderOn = on; if(on) runThunder(); }
-    function runThunder() {
-        if (!thunderOn || weather === 'clear') return;
-        flash.style.opacity = 0.8;
-        animals.forEach(a => { a.scared = true; });
-        setTimeout(() => flash.style.opacity = 0, 100);
-        setTimeout(runThunder, Math.random() * 6000 + 4000);
+    function drawWatermark(ctx, cw, ch) {
+        const opacity = document.getElementById('p-opacity').value;
+        const pos = document.getElementById('p-pos').value;
+        const rotate = document.getElementById('p-rotate').value;
+        
+        const w = cw * 0.2;
+        const h = (wmImage.height / wmImage.width) * w;
+        
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        
+        if(pos === 'center') {
+            ctx.translate(cw/2, ch/2);
+            ctx.rotate(rotate * Math.PI / 180);
+            ctx.drawImage(wmImage, -w/2, -h/2, w, h);
+        } else {
+            ctx.drawImage(wmImage, cw - w - 20, ch - h - 20, w, h);
+        }
+        ctx.restore();
     }
 
-    function animate() {
-        wCtx.clearRect(0,0,width,height);
-        animals.forEach(a => a.draw());
-        particles.forEach(p => { p.update(); p.draw(); });
-        requestAnimationFrame(animate);
+    // --- 4. 다운로드 및 비즈니스 로직 ---
+    async function startDownload() {
+        const usage = JSON.parse(localStorage.getItem('usage_' + userIP) || '0');
+        if (usage >= 2 && !isPremium) {
+            openModal('payModal');
+            return;
+        }
+
+        if(isPDF) {
+            await processPDF();
+        } else {
+            const canvas = document.getElementById('canvas-preview');
+            const link = document.createElement('a');
+            link.download = 'synergy_marked.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // 사용량 증가
+        if(!isPremium) {
+            localStorage.setItem('usage_' + userIP, usage + 1);
+            updateUsageUI();
+        }
+        showToast("다운로드가 완료되었습니다!");
     }
 
-    window.addEventListener('resize', resize);
-    resize();
-    setWeather('clear');
-    animate();
+    async function processPDF() {
+        const pdfDoc = await PDFLib.PDFDocument.load(mainData);
+        const wmBytes = await fetch(wmImage.src).then(res => res.arrayBuffer());
+        const wmEmbed = await pdfDoc.embedPng(wmBytes);
+        
+        const pages = pdfDoc.getPages();
+        pages.forEach(page => {
+            const { width, height } = page.getSize();
+            page.drawImage(wmEmbed, {
+                x: width - 120, y: 20, width: 100, height: 40, opacity: parseFloat(document.getElementById('p-opacity').value)
+            });
+        });
+        
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = "marked_document.pdf";
+        link.click();
+    }
+
+    // --- 5. 결제 및 회원 로직 ---
+    function simulatePayment() {
+        showToast("결제 승인 중...");
+        setTimeout(() => {
+            isPremium = true;
+            localStorage.setItem('wm_premium', 'true');
+            checkPremiumStatus();
+            closeModal('payModal');
+            showToast("👑 프리미엄 회원이 되신 것을 환영합니다!");
+        }, 1500);
+    }
+
+    function checkPremiumStatus() {
+        isPremium = localStorage.getItem('wm_premium') === 'true';
+        if(isPremium) {
+            document.querySelectorAll('.lock-overlay').forEach(el => el.style.opacity = '1');
+            document.querySelectorAll('.lock-overlay').forEach(el => el.style.pointerEvents = 'all');
+            document.querySelectorAll('.lock-msg').forEach(el => el.style.display = 'none');
+            document.getElementById('pro-btn').style.display = 'none';
+            document.getElementById('download-btn').style.background = "var(--primary)";
+            document.getElementById('download-btn').innerText = "무제한 다운로드 시작";
+        } else {
+            document.getElementById('lock-msg').style.display = 'block';
+        }
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function showToast(m) { const t = document.getElementById('toast'); t.innerText = m; t.style.display = 'block'; setTimeout(()=>t.style.display='none', 2500); }
+    function login() { localStorage.setItem('wm_user', document.getElementById('uid').value); location.reload(); }
+
+    initUsage();
 </script>
 </body>
 </html>
