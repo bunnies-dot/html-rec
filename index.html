@@ -469,17 +469,64 @@
     };
     const ExportEngine = {
         async runBatch() {
-            if(State.assets.length === 0) return alert("처리할 이미지가 없습니다."); UI.showLoading("Running Batch Process...");
-            const zip = new JSZip(); const format = document.getElementById('out-format').value; const quality = document.getElementById('out-quality').value / 100;
-            const ext = format === 'image/jpeg' ? 'jpg' : format.split('/')[1]; const canvas = document.getElementById('main-canvas');
-            for(let i = 0; i < State.assets.length; i++) {
-                State.currentIndex = i; Editor.render();
-                const blob = await new Promise(res => canvas.toBlob(res, format, quality));
-                const fileName = State.assets[i].name.split('.')[0] + `_protected.${ext}`; zip.file(fileName, blob);
-                document.getElementById('loading-sub').innerText = `Syncing: ${i+1} / ${State.assets.length}`;
+            if (State.assets.length === 0) {
+                alert("처리할 이미지가 없습니다.");
+                return;
             }
-            const zipBlob = await zip.generateAsync({type: 'blob'}); const link = document.createElement('a');
-            link.href = URL.createObjectURL(zipBlob); link.download = `WM_PRO_EXPORT_${Date.now()}.zip`; link.click(); UI.hideLoading();
+    
+            UI.showLoading("Running Batch Process...");
+    
+            try {
+                const zip = new JSZip();
+                const format = document.getElementById('out-format').value;
+                const quality = document.getElementById('out-quality').value / 100;
+                const ext = format.split('/')[1]; // e.g. "jpeg" or "png"
+    
+                const canvas = document.getElementById('main-canvas');
+                if (!canvas) {
+                    throw new Error("Main canvas not found!");
+                }
+    
+                for (let i = 0; i < State.assets.length; i++) {
+                    document.getElementById('loading-sub').innerText = `Processing: ${i + 1} / ${State.assets.length}`;
+                    
+                    State.currentIndex = i;
+                    Editor.render();
+    
+                    const blob = await new Promise((resolve, reject) => {
+                        const timeout = setTimeout(() => reject(new Error('canvas.toBlob timed out')), 10000);
+                        canvas.toBlob(blob => {
+                            clearTimeout(timeout);
+                            if (blob) {
+                                resolve(blob);
+                            } else {
+                                reject(new Error('canvas.toBlob returned null, possibly due to a browser error.'));
+                            }
+                        }, format, quality);
+                    });
+    
+                    const originalFileName = State.assets[i].name.split('.').slice(0, -1).join('.');
+                    const fileName = `${originalFileName}_protected.${ext}`;
+                    zip.file(fileName, blob);
+                }
+    
+                document.getElementById('loading-sub').innerText = 'Compressing zip file...';
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+    
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(zipBlob);
+                link.download = `WM_PRO_EXPORT_${Date.now()}.zip`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(link.href);
+    
+            } catch (error) {
+                console.error("Export failed:", error);
+                alert(`An error occurred during export: ${error.message}`);
+            } finally {
+                UI.hideLoading();
+            }
         }
     };
     window.onload = () => { UI.init(); showScreen('login-screen'); };
