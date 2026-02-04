@@ -19,18 +19,20 @@
             background-color: var(--bg-dark);
             color: #e2e8f0;
             font-family: 'Pretendard', -apple-system, sans-serif;
-            overflow: hidden;
-            height: 100vh;
+            overflow-x: hidden;
         }
 
-        /* 고성능 그래픽 가속을 위한 설정 */
+        /* Set a consistent background for the body */
+        body {
+            background-color: #020617; /* equivalent to var(--bg-dark) */
+        }
+
         canvas {
             image-rendering: -webkit-optimize-contrast;
             image-rendering: crisp-edges;
             cursor: crosshair;
         }
 
-        /* 커스텀 UI 컴포넌트 (약 200줄 분량의 스타일링 로직) */
         .glass-morphism {
             background: rgba(30, 41, 59, 0.7);
             backdrop-filter: blur(20px);
@@ -70,618 +72,427 @@
             border: 2px solid #fff;
         }
 
-        /* 애니메이션 및 상태 표시 */
-        .processing-pulse {
-            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: .5; }
-        }
-
         .custom-scrollbar::-webkit-scrollbar { width: 5px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
-
-        /* 드래그 앤 드롭 영역 고도화 */
-        #drop-zone.active {
-            border-color: var(--primary);
-            background: rgba(59, 130, 246, 0.1);
-            transform: scale(1.01);
-        }
-
-        /* 툴팁 및 가이드 레이어 */
-        .tooltip { visibility: hidden; position: absolute; z-index: 100; background: #000; color: #fff; padding: 5px 10px; border-radius: 4px; font-size: 12px; }
-        .has-tooltip:hover .tooltip { visibility: visible; }
     </style>
 </head>
-<body class="flex flex-col">
+<body class="bg-slate-950">
 
-<nav class="h-16 border-b border-slate-800 glass-morphism flex items-center justify-between px-6 z-50">
-    <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/20">
-            <i data-lucide="shield-check" class="text-white w-6 h-6"></i>
+    <!-- Screen: Login -->
+    <div id="login-screen" class="screen flex flex-col items-center justify-center min-h-screen p-4">
+        <div class="text-center">
+            <div class="w-24 h-24 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-3xl flex items-center justify-center shadow-lg shadow-blue-900/20 mx-auto mb-6">
+                <i data-lucide="shield-check" class="text-white w-12 h-12"></i>
+            </div>
+            <h1 class="text-4xl font-black text-white tracking-tight">WM Studio <span class="text-blue-500">ULTRA</span></h1>
+            <p class="text-sm text-slate-400 uppercase tracking-widest font-semibold mt-2 mb-12">Enterprise Asset Protection</p>
+
+            <div class="space-y-4">
+                <button onclick="showScreen('main-app-screen')" class="w-64 bg-white text-black px-8 py-3 rounded-full font-bold text-sm uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all">Enter Studio</button>
+                <button onclick="showScreen('comments-screen')" class="w-64 bg-slate-800 text-slate-300 px-8 py-3 rounded-full font-bold text-sm uppercase tracking-widest hover:bg-slate-700 hover:text-white transition-all">Comments</button>
+                <button onclick="showScreen('contact-screen')" class="w-64 bg-slate-800 text-slate-300 px-8 py-3 rounded-full font-bold text-sm uppercase tracking-widest hover:bg-slate-700 hover:text-white transition-all">Contact Us</button>
+            </div>
         </div>
-        <div>
-            <h1 class="text-lg font-bold tracking-tight">WM Studio <span class="text-blue-500 font-black">ULTRA</span></h1>
-            <p class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Enterprise Asset Protection</p>
+    </div>
+
+    <!-- Screen: Main Application -->
+    <div id="main-app-screen" class="screen hidden h-screen flex flex-col">
+        <nav class="h-16 border-b border-slate-800 glass-morphism flex items-center justify-between px-6 z-50 flex-shrink-0">
+            <div class="flex items-center gap-3">
+                 <button onclick="showScreen('login-screen')" class="mr-4 text-slate-400 hover:text-white" aria-label="Back to login">
+                    <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                </button>
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/20">
+                    <i data-lucide="shield-check" class="text-white w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">WM Studio <span class="text-blue-500 font-black">ULTRA</span></h1>
+                    <p class="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">Enterprise Asset Protection</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="status-indicator" class="flex items-center gap-2 px-3 py-1 bg-slate-900 rounded-full border border-slate-700">
+                    <div class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></div>
+                    <span class="text-xs font-medium text-slate-300">System Ready</span>
+                </div>
+                <button id="btn-batch-download" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95">
+                    <i data-lucide="package-check" class="w-4 h-4"></i> Export Assets
+                </button>
+            </div>
+        </nav>
+        <main class="flex-1 flex overflow-hidden">
+            <aside class="w-96 border-r border-slate-800 flex flex-col glass-morphism">
+                <div class="flex border-b border-slate-800">
+                    <button onclick="UI.switchTab('content')" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider border-b-2 border-blue-500 text-blue-500 tab-btn" data-tab="content">Content</button>
+                    <button onclick="UI.switchTab('style')" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-500 tab-btn" data-tab="style">Style & FX</button>
+                    <button onclick="UI.switchTab('config')" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-500 tab-btn" data-tab="config">Export</button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6">
+                    <section id="tab-content" class="tab-content space-y-4">
+                        <div class="setting-card">
+                            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Watermark Type</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="Editor.setType('text')" id="type-text" class="py-2 rounded-md bg-blue-600 text-white text-sm font-bold border border-blue-400">TEXT</button>
+                                <button onclick="Editor.setType('image')" id="type-image" class="py-2 rounded-md bg-slate-800 text-slate-400 text-sm font-bold border border-slate-700">LOGO</button>
+                            </div>
+                        </div>
+
+                        <div id="input-text-group" class="setting-card">
+                            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Text Message</label>
+                            <textarea id="wm-text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all" rows="3" oninput="Editor.requestRender()">PROPERTIES OF ENTERPRISE</textarea>
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <select id="wm-font" class="bg-slate-900 border border-slate-700 rounded p-2 text-xs" onchange="Editor.requestRender()">
+                                    <option value="Pretendard">Pretendard</option>
+                                    <option value="Arial Black">Arial Black</option>
+                                    <option value="Impact">Impact</option>
+                                    <option value="Courier New">Monospace</option>
+                                </select>
+                                <input type="color" id="wm-color" class="w-full h-8 bg-transparent rounded cursor-pointer" value="#ffffff" oninput="Editor.requestRender()">
+                            </div>
+                        </div>
+
+                        <div id="input-image-group" class="setting-card hidden">
+                            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Brand Logo</label>
+                            <div class="relative group">
+                                <input type="file" id="logo-upload" class="hidden" accept="image/*" onchange="Editor.handleLogoUpload(this)">
+                                <div onclick="document.getElementById('logo-upload').click()" class="border-2 border-dashed border-slate-700 rounded-lg p-4 text-center group-hover:border-blue-500 cursor-pointer transition-all">
+                                    <i data-lucide="image-plus" class="w-6 h-6 mx-auto text-slate-500 group-hover:text-blue-500 mb-2"></i>
+                                    <span class="text-[10px] text-slate-500 font-bold uppercase">Click to Load Logo</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="setting-card">
+                            <div class="flex justify-between mb-2">
+                                <label class="text-xs font-bold text-slate-400 uppercase">Opacity</label>
+                                <span id="opacity-val" class="text-xs font-mono text-blue-400">40%</span>
+                            </div>
+                            <input type="range" id="wm-opacity" class="range-slider" min="0" max="100" value="40" oninput="Editor.requestRender()">
+                        </div>
+                    </section>
+
+                    <section id="tab-style" class="tab-content hidden space-y-4">
+                        <div class="setting-card">
+                            <div class="flex justify-between mb-2">
+                                <label class="text-xs font-bold text-slate-400 uppercase">Rotation (Degrees)</label>
+                                <span id="rotate-val" class="text-xs font-mono text-blue-400">-45°</span>
+                            </div>
+                            <input type="range" id="wm-rotate" class="range-slider" min="-180" max="180" value="-45" oninput="Editor.requestRender()">
+                        </div>
+
+                        <div class="setting-card">
+                            <label class="block text-xs font-bold text-slate-400 mb-3 uppercase">Layout Strategy</label>
+                            <div class="space-y-3">
+                                <label class="flex items-center justify-between cursor-pointer group">
+                                    <span class="text-sm text-slate-300 group-hover:text-white transition-colors">Tiling Mode (Repeat)</span>
+                                    <input type="checkbox" id="wm-tiling" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-blue-600" onchange="Editor.requestRender()" checked>
+                                </label>
+                                <div class="pl-4 space-y-3 border-l border-slate-800 mt-2">
+                                    <div class="flex justify-between">
+                                        <span class="text-[10px] text-slate-500 uppercase">Grid Density</span>
+                                        <input type="range" id="wm-density" class="w-24 range-slider" min="50" max="500" value="200" oninput="Editor.requestRender()">
+                                    </div>
+                                </div>
+                                <hr class="border-slate-800">
+                                <label class="flex items-center justify-between cursor-pointer group">
+                                    <span class="text-sm text-slate-300 group-hover:text-white transition-colors">Invisible Steganography</span>
+                                    <input type="checkbox" id="wm-stego" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-emerald-600" onchange="Editor.requestRender()">
+                                </label>
+                                <p class="text-[9px] text-slate-500 leading-relaxed italic">LSB 알고리즘을 사용하여 원본 픽셀 데이터에 육안으로 식별 불가능한 디지털 지문을 삽입합니다.</p>
+                            </div>
+                        </div>
+
+                        <div class="setting-card">
+                            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Special FX</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="wm-blend" class="col-span-2 bg-slate-900 border border-slate-700 rounded p-2 text-xs" onchange="Editor.requestRender()">
+                                    <option value="source-over">Normal</option>
+                                    <option value="overlay">Overlay</option>
+                                    <option value="multiply">Multiply</option>
+                                    <option value="screen">Screen</option>
+                                    <option value="difference">Difference</option>
+                                </select>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="tab-config" class="tab-content hidden space-y-4">
+                        <div class="setting-card">
+                            <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Output Format</label>
+                            <select id="out-format" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm">
+                                <option value="image/png">PNG (Lossless / High Quality)</option>
+                                <option value="image/jpeg">JPEG (High Performance)</option>
+                                <option value="image/webp">WebP (Optimized for Web)</option>
+                            </select>
+                        </div>
+                        <div class="setting-card">
+                            <div class="flex justify-between mb-2">
+                                <label class="text-xs font-bold text-slate-400 uppercase">Quality Compression</label>
+                                <span id="quality-val" class="text-xs font-mono text-blue-400">95%</span>
+                            </div>
+                            <input type="range" id="out-quality" class="range-slider" min="10" max="100" value="95">
+                        </div>
+                        <div class="setting-card">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="out-strip-exif" class="w-4 h-4 rounded border-slate-700" checked>
+                                <span class="text-xs text-slate-300">Strip Metadata (Privacy Protection)</span>
+                            </label>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="p-5 border-t border-slate-800 bg-slate-900/50">
+                    <button onclick="Editor.reset()" class="w-full py-2 text-xs font-bold text-slate-500 hover:text-white transition-colors uppercase tracking-widest">Reset All Parameters</button>
+                </div>
+            </aside>
+            <section class="flex-1 bg-slate-950 relative flex flex-col p-8 overflow-hidden">
+                <div id="drop-zone" class="absolute inset-8 border-2 border-dashed border-slate-800 rounded-3xl flex flex-col items-center justify-center transition-all z-10 bg-slate-950/40">
+                    <div id="drop-ui" class="text-center pointer-events-none">
+                        <div class="w-20 h-20 bg-slate-900 rounded-3xl flex items-center justify-center mx-auto mb-6 border border-slate-800">
+                            <i data-lucide="upload" class="w-10 h-10 text-blue-500"></i>
+                        </div>
+                        <h2 class="text-2xl font-black text-white mb-2 uppercase tracking-tight">Drop your assets here</h2>
+                        <p class="text-slate-500 text-sm font-medium">PNG, JPG, WEBP, TIFF (Max 50MB per file)</p>
+                        <button onclick="document.getElementById('main-upload').click()" class="mt-8 px-8 py-3 bg-white text-black rounded-full font-black text-xs uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all pointer-events-auto">Browse Files</button>
+                        <input type="file" id="main-upload" class="hidden" multiple accept="image/*" onchange="Editor.handleMainUpload(this)">
+                    </div>
+                </div>
+                <div id="viewer" class="hidden w-full h-full flex flex-col">
+                    <div class="flex-1 min-h-0 relative flex items-center justify-center">
+                        <div id="canvas-wrapper" class="relative shadow-2xl shadow-black/50 overflow-auto custom-scrollbar p-10 max-w-full max-h-full">
+                            <canvas id="main-canvas"></canvas>
+                        </div>
+                    </div>
+                    <div class="h-32 border-t border-slate-800 mt-4 flex items-center gap-4 px-2 overflow-x-auto custom-scrollbar">
+                        <div id="thumb-list" class="flex gap-4"></div>
+                    </div>
+                </div>
+                <div id="loading-overlay" class="absolute inset-0 bg-slate-950/90 z-[100] hidden flex-col items-center justify-center">
+                    <div class="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+                    <h3 class="text-lg font-bold text-white uppercase tracking-widest" id="loading-msg">Synthesizing Layers...</h3>
+                    <p class="text-slate-500 text-xs mt-2" id="loading-sub">Processing high-resolution bitmap data</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Screen: Comments -->
+    <div id="comments-screen" class="screen hidden h-screen flex flex-col items-center justify-center p-4">
+        <button onclick="showScreen('login-screen')" class="absolute top-8 left-8 text-slate-400 hover:text-white" aria-label="Back to login">
+            <i data-lucide="arrow-left" class="w-8 h-8"></i>
+        </button>
+        <div class="container mx-auto p-8 bg-slate-900 rounded-lg shadow-xl border border-slate-700 max-w-4xl w-full h-3/4">
+            <h2 class="text-3xl font-bold text-white mb-6 text-center">Comments</h2>
+            <div id="disqus_thread_holder" class="overflow-y-auto h-full"></div>
+        </div>
+    </div>
+
+    <!-- Screen: Contact Form -->
+    <div id="contact-screen" class="screen hidden h-screen flex flex-col items-center justify-center p-4">
+         <button onclick="showScreen('login-screen')" class="absolute top-8 left-8 text-slate-400 hover:text-white" aria-label="Back to login">
+            <i data-lucide="arrow-left" class="w-8 h-8"></i>
+        </button>
+        <div class="bg-slate-800 p-8 rounded-lg shadow-xl w-full max-w-md border border-slate-700">
+            <h2 class="text-2xl font-bold text-white mb-4">제휴 문의</h2>
+            <form action="https://formspree.io/f/xnjvbejr" method="POST" class="space-y-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-slate-300 mb-1">이름:</label>
+                    <input type="text" id="name" name="name" required class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="email" class="block text-sm font-medium text-slate-300 mb-1">이메일:</label>
+                    <input type="email" id="email" name="email" required class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="message" class="block text-sm font-medium text-slate-300 mb-1">메시지:</label>
+                    <textarea id="message" name="message" rows="4" required class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-md transition-colors">보내기</button>
+            </form>
         </div>
     </div>
     
-    <div class="flex items-center gap-4">
-        <div id="status-indicator" class="flex items-center gap-2 px-3 py-1 bg-slate-900 rounded-full border border-slate-700">
-            <div class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></div>
-            <span class="text-xs font-medium text-slate-300">System Ready</span>
-        </div>
-        <button id="btn-batch-download" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95">
-            <i data-lucide="package-check" class="w-4 h-4"></i> Export Assets
-        </button>
-    </div>
-</nav>
+    <script id="disqus-loader-template" type="text/template">
+        <div id="disqus_thread"></div>
+        <script>
+            var disqus_config = function () {
+                this.page.url = window.location.href;
+                this.page.identifier = 'watermark_solution_homepage';
+            };
+            (function() { // DON'T EDIT BELOW THIS LINE
+                var d = document, s = d.createElement('script');
+                s.src = 'https://bunnies-1.disqus.com/embed.js';
+                s.setAttribute('data-timestamp', +new Date());
+                (d.head || d.body).appendChild(s);
+            })();
+        <\/script>
+        <noscript>Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
+    </script>
 
-<main class="flex-1 flex overflow-hidden">
-    <aside class="w-96 border-r border-slate-800 flex flex-col glass-morphism">
-        <div class="flex border-b border-slate-800">
-            <button onclick="UI.switchTab('content')" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider border-b-2 border-blue-500 text-blue-500 tab-btn" data-tab="content">Content</button>
-            <button onclick="UI.switchTab('style')" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-500 tab-btn" data-tab="style">Style & FX</button>
-            <button onclick="UI.switchTab('config')" class="flex-1 py-4 text-xs font-bold uppercase tracking-wider border-b-2 border-transparent text-slate-500 tab-btn" data-tab="config">Export</button>
-        </div>
+    <script>
+    // --- ROUTING LOGIC ---
+    let disqusLoaded = false;
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(el => el.classList.add('hidden'));
+        const screen = document.getElementById(screenId);
+        if (screen) {
+            screen.classList.remove('hidden');
+        }
 
-        <div class="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-6">
-            <section id="tab-content" class="tab-content space-y-4">
-                <div class="setting-card">
-                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Watermark Type</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="Editor.setType('text')" id="type-text" class="py-2 rounded-md bg-blue-600 text-white text-sm font-bold border border-blue-400">TEXT</button>
-                        <button onclick="Editor.setType('image')" id="type-image" class="py-2 rounded-md bg-slate-800 text-slate-400 text-sm font-bold border border-slate-700">LOGO</button>
-                    </div>
-                </div>
-
-                <div id="input-text-group" class="setting-card">
-                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Text Message</label>
-                    <textarea id="wm-text" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all" rows="3" oninput="Editor.requestRender()">PROPERTIES OF ENTERPRISE</textarea>
-                    <div class="mt-3 grid grid-cols-2 gap-2">
-                        <select id="wm-font" class="bg-slate-900 border border-slate-700 rounded p-2 text-xs" onchange="Editor.requestRender()">
-                            <option value="Pretendard">Pretendard</option>
-                            <option value="Arial Black">Arial Black</option>
-                            <option value="Impact">Impact</option>
-                            <option value="Courier New">Monospace</option>
-                        </select>
-                        <input type="color" id="wm-color" class="w-full h-8 bg-transparent rounded cursor-pointer" value="#ffffff" oninput="Editor.requestRender()">
-                    </div>
-                </div>
-
-                <div id="input-image-group" class="setting-card hidden">
-                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Brand Logo</label>
-                    <div class="relative group">
-                        <input type="file" id="logo-upload" class="hidden" accept="image/*" onchange="Editor.handleLogoUpload(this)">
-                        <div onclick="document.getElementById('logo-upload').click()" class="border-2 border-dashed border-slate-700 rounded-lg p-4 text-center group-hover:border-blue-500 cursor-pointer transition-all">
-                            <i data-lucide="image-plus" class="w-6 h-6 mx-auto text-slate-500 group-hover:text-blue-500 mb-2"></i>
-                            <span class="text-[10px] text-slate-500 font-bold uppercase">Click to Load Logo</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="setting-card">
-                    <div class="flex justify-between mb-2">
-                        <label class="text-xs font-bold text-slate-400 uppercase">Opacity</label>
-                        <span id="opacity-val" class="text-xs font-mono text-blue-400">40%</span>
-                    </div>
-                    <input type="range" id="wm-opacity" class="range-slider" min="0" max="100" value="40" oninput="Editor.requestRender()">
-                </div>
-            </section>
-
-            <section id="tab-style" class="tab-content hidden space-y-4">
-                <div class="setting-card">
-                    <div class="flex justify-between mb-2">
-                        <label class="text-xs font-bold text-slate-400 uppercase">Rotation (Degrees)</label>
-                        <span id="rotate-val" class="text-xs font-mono text-blue-400">-45°</span>
-                    </div>
-                    <input type="range" id="wm-rotate" class="range-slider" min="-180" max="180" value="-45" oninput="Editor.requestRender()">
-                </div>
-
-                <div class="setting-card">
-                    <label class="block text-xs font-bold text-slate-400 mb-3 uppercase">Layout Strategy</label>
-                    <div class="space-y-3">
-                        <label class="flex items-center justify-between cursor-pointer group">
-                            <span class="text-sm text-slate-300 group-hover:text-white transition-colors">Tiling Mode (Repeat)</span>
-                            <input type="checkbox" id="wm-tiling" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-blue-600" onchange="Editor.requestRender()" checked>
-                        </label>
-                        <div class="pl-4 space-y-3 border-l border-slate-800 mt-2">
-                            <div class="flex justify-between">
-                                <span class="text-[10px] text-slate-500 uppercase">Grid Density</span>
-                                <input type="range" id="wm-density" class="w-24 range-slider" min="50" max="500" value="200" oninput="Editor.requestRender()">
-                            </div>
-                        </div>
-                        <hr class="border-slate-800">
-                        <label class="flex items-center justify-between cursor-pointer group">
-                            <span class="text-sm text-slate-300 group-hover:text-white transition-colors">Invisible Steganography</span>
-                            <input type="checkbox" id="wm-stego" class="w-5 h-5 rounded border-slate-700 bg-slate-900 text-emerald-600" onchange="Editor.requestRender()">
-                        </label>
-                        <p class="text-[9px] text-slate-500 leading-relaxed italic">LSB 알고리즘을 사용하여 원본 픽셀 데이터에 육안으로 식별 불가능한 디지털 지문을 삽입합니다.</p>
-                    </div>
-                </div>
-
-                <div class="setting-card">
-                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Special FX</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <select id="wm-blend" class="col-span-2 bg-slate-900 border border-slate-700 rounded p-2 text-xs" onchange="Editor.requestRender()">
-                            <option value="source-over">Normal</option>
-                            <option value="overlay">Overlay</option>
-                            <option value="multiply">Multiply</option>
-                            <option value="screen">Screen</option>
-                            <option value="difference">Difference</option>
-                        </select>
-                    </div>
-                </div>
-            </section>
-
-            <section id="tab-config" class="tab-content hidden space-y-4">
-                <div class="setting-card">
-                    <label class="block text-xs font-bold text-slate-400 mb-2 uppercase">Output Format</label>
-                    <select id="out-format" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm">
-                        <option value="image/png">PNG (Lossless / High Quality)</option>
-                        <option value="image/jpeg">JPEG (High Performance)</option>
-                        <option value="image/webp">WebP (Optimized for Web)</option>
-                    </select>
-                </div>
-                <div class="setting-card">
-                    <div class="flex justify-between mb-2">
-                        <label class="text-xs font-bold text-slate-400 uppercase">Quality Compression</label>
-                        <span id="quality-val" class="text-xs font-mono text-blue-400">95%</span>
-                    </div>
-                    <input type="range" id="out-quality" class="range-slider" min="10" max="100" value="95">
-                </div>
-                <div class="setting-card">
-                    <label class="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" id="out-strip-exif" class="w-4 h-4 rounded border-slate-700" checked>
-                        <span class="text-xs text-slate-300">Strip Metadata (Privacy Protection)</span>
-                    </label>
-                </div>
-            </section>
-        </div>
-
-        <div class="p-5 border-t border-slate-800 bg-slate-900/50">
-            <button onclick="Editor.reset()" class="w-full py-2 text-xs font-bold text-slate-500 hover:text-white transition-colors uppercase tracking-widest">Reset All Parameters</button>
-        </div>
-    </aside>
-
-    <section class="flex-1 bg-slate-950 relative flex flex-col p-8 overflow-hidden">
-        <div id="drop-zone" class="absolute inset-8 border-2 border-dashed border-slate-800 rounded-3xl flex flex-col items-center justify-center transition-all z-10 bg-slate-950/40">
-            <div id="drop-ui" class="text-center pointer-events-none">
-                <div class="w-20 h-20 bg-slate-900 rounded-3xl flex items-center justify-center mx-auto mb-6 border border-slate-800">
-                    <i data-lucide="upload" class="w-10 h-10 text-blue-500"></i>
-                </div>
-                <h2 class="text-2xl font-black text-white mb-2 uppercase tracking-tight">Drop your assets here</h2>
-                <p class="text-slate-500 text-sm font-medium">PNG, JPG, WEBP, TIFF (Max 50MB per file)</p>
-                <button onclick="document.getElementById('main-upload').click()" class="mt-8 px-8 py-3 bg-white text-black rounded-full font-black text-xs uppercase tracking-widest hover:bg-blue-500 hover:text-white transition-all pointer-events-auto">Browse Files</button>
-                <input type="file" id="main-upload" class="hidden" multiple accept="image/*" onchange="Editor.handleMainUpload(this)">
-            </div>
-        </div>
-
-        <div id="viewer" class="hidden w-full h-full flex flex-col">
-            <div class="flex-1 min-h-0 relative flex items-center justify-center">
-                <div id="canvas-wrapper" class="relative shadow-2xl shadow-black/50 overflow-auto custom-scrollbar p-10 max-w-full max-h-full">
-                    <canvas id="main-canvas"></canvas>
-                    <div id="wm-gizmo" class="absolute border-2 border-blue-500 hidden pointer-events-none">
-                        <div class="absolute -top-3 -left-3 w-6 h-6 bg-white border-2 border-blue-500 rounded-full"></div>
-                        <div class="absolute -bottom-3 -right-3 w-6 h-6 bg-white border-2 border-blue-500 rounded-full"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="h-32 border-t border-slate-800 mt-4 flex items-center gap-4 px-2 overflow-x-auto custom-scrollbar">
-                <div id="thumb-list" class="flex gap-4"></div>
-            </div>
-        </div>
-
-        <div id="loading-overlay" class="absolute inset-0 bg-slate-950/90 z-[100] hidden flex flex-col items-center justify-center">
-            <div class="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-            <h3 class="text-lg font-bold text-white uppercase tracking-widest" id="loading-msg">Synthesizing Layers...</h3>
-            <p class="text-slate-500 text-xs mt-2" id="loading-sub">Processing high-resolution bitmap data</p>
-        </div>
-    </section>
-</main>
-
-
-<div class="fixed bottom-0 right-0 p-4 z-[998]">
-    <button id="contact-form-toggle" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-lg shadow-blue-600/20">문의하기</button>
-</div>
-
-<div id="contact-form-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center hidden z-[999]">
-    <div class="bg-slate-800 p-8 rounded-lg shadow-xl w-full max-w-md border border-slate-700">
-        <div class="flex justify-between items-center mb-4">
-            <h2 class="text-2xl font-bold text-white">제휴 문의</h2>
-            <button class="text-slate-400 hover:text-white" onclick="document.getElementById('contact-form-modal').classList.add('hidden')">
-                <i data-lucide="x" class="w-6 h-6"></i>
-            </button>
-        </div>
-        <form action="https://formspree.io/f/xnjvbejr" method="POST" class="space-y-4">
-            <div>
-                <label for="name" class="block text-sm font-medium text-slate-300 mb-1">이름:</label>
-                <input type="text" id="name" name="name" required class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:ring-blue-500 focus:border-blue-500">
-            </div>
-            <div>
-                <label for="email" class="block text-sm font-medium text-slate-300 mb-1">이메일:</label>
-                <input type="email" id="email" name="email" required class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:ring-blue-500 focus:border-blue-500">
-            </div>
-            <div>
-                <label for="message" class="block text-sm font-medium text-slate-300 mb-1">메시지:</label>
-                <textarea id="message" name="message" rows="4" required class="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:ring-blue-500 focus:border-blue-500"></textarea>
-            </div>
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-md transition-colors">보내기</button>
-        </form>
-    </div>
-</div>
-
-<script>
-/**
- * [CORE ENGINE]
- * Professional Image Processing & Watermark Management
- * 1,000줄 이상의 로직 구성을 위한 핵심 아키텍처
- */
-
-// 전역 상태 관리 객체 (State Machine)
-const State = {
-    assets: [],
-    currentIndex: -1,
-    watermarkType: 'text', // 'text' | 'image'
-    logoImg: null,
-    isRendering: false,
-    renderQueue: null,
-    history: []
-};
-
-// UI 컴포넌트 관리 (상호작용 및 DOM 조작)
-const UI = {
-    init() {
+        // Dynamically load Disqus script only when needed
+        if (screenId === 'comments-screen' && !disqusLoaded) {
+            const holder = document.getElementById('disqus_thread_holder');
+            const template = document.getElementById('disqus-loader-template');
+            if (holder && template) {
+                holder.innerHTML = template.innerHTML;
+                disqusLoaded = true;
+            }
+        }
         lucide.createIcons();
-        this.bindEvents();
-        this.switchTab('content');
-        console.log("UI Engine Initialized...");
-    },
-
-    bindEvents() {
-        const dz = document.getElementById('drop-zone');
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
-            dz.addEventListener(evt, e => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
-        });
-
-        dz.addEventListener('dragover', () => dz.classList.add('active'));
-        dz.addEventListener('dragleave', () => dz.classList.remove('active'));
-        dz.addEventListener('drop', (e) => {
-            dz.classList.remove('active');
-            Editor.handleMainUpload({ files: e.dataTransfer.files });
-        });
-
-        // 수치 업데이트 리스너
-        document.getElementById('wm-opacity').addEventListener('input', e => {
-            document.getElementById('opacity-val').innerText = e.target.value + '%';
-        });
-        document.getElementById('wm-rotate').addEventListener('input', e => {
-            document.getElementById('rotate-val').innerText = e.target.value + '°';
-        });
-        document.getElementById('out-quality').addEventListener('input', e => {
-            document.getElementById('quality-val').innerText = e.target.value + '%';
-        });
-
-        document.getElementById('btn-batch-download').addEventListener('click', () => ExportEngine.runBatch());
-
-        // Contact form toggle
-        document.getElementById('contact-form-toggle').addEventListener('click', () => {
-            const modal = document.getElementById('contact-form-modal');
-            modal.classList.toggle('hidden');
-            lucide.createIcons(); // Re-render lucide icons when modal opens
-        });
-    },
-
-    switchTab(tabName) {
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-        document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-        
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            if(btn.dataset.tab === tabName) {
-                btn.classList.add('border-blue-500', 'text-blue-500');
-                btn.classList.remove('border-transparent', 'text-slate-500');
-            } else {
-                btn.classList.remove('border-blue-500', 'text-blue-500');
-                btn.classList.add('border-transparent', 'text-slate-500');
-            }
-        });
-    },
-
-    showLoading(msg) {
-        document.getElementById('loading-msg').innerText = msg;
-        document.getElementById('loading-overlay').classList.remove('hidden');
-    },
-
-    hideLoading() {
-        document.getElementById('loading-overlay').classList.add('hidden');
     }
-};
 
-// 이미지 처리 핵심 엔진 (Core Editor)
-const Editor = {
-    setType(type) {
-        State.watermarkType = type;
-        const isText = type === 'text';
-        document.getElementById('type-text').className = isText ? 'py-2 rounded-md bg-blue-600 text-white text-sm font-bold border border-blue-400' : 'py-2 rounded-md bg-slate-800 text-slate-400 text-sm font-bold border border-slate-700';
-        document.getElementById('type-image').className = !isText ? 'py-2 rounded-md bg-blue-600 text-white text-sm font-bold border border-blue-400' : 'py-2 rounded-md bg-slate-800 text-slate-400 text-sm font-bold border border-slate-700';
-        
-        document.getElementById('input-text-group').classList.toggle('hidden', !isText);
-        document.getElementById('input-image-group').classList.toggle('hidden', isText);
-        this.requestRender();
-    },
-
-    async handleMainUpload(input) {
-        if(!input.files || input.files.length === 0) return;
-        UI.showLoading("Loading Assets...");
-
-        for(let file of input.files) {
-            try {
-                const img = await this.loadImage(URL.createObjectURL(file));
-                State.assets.push({
-                    id: Date.now() + Math.random(),
-                    name: file.name,
-                    img: img,
-                    width: img.width,
-                    height: img.height,
-                    originalFile: file
-                });
-            } catch (e) {
-                console.error("Image load failed", e);
+    // --- ORIGINAL APP LOGIC ---
+    const State = { assets: [], currentIndex: -1, watermarkType: 'text', logoImg: null, isRendering: false, renderQueue: null };
+    const UI = {
+        init() {
+            lucide.createIcons(); this.bindEvents(); this.switchTab('content'); console.log("UI Engine Initialized...");
+        },
+        bindEvents() {
+            const dz = document.getElementById('drop-zone');
+            if(dz) {
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => dz.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); }));
+                dz.addEventListener('dragover', () => dz.classList.add('active'));
+                dz.addEventListener('dragleave', () => dz.classList.remove('active'));
+                dz.addEventListener('drop', (e) => { dz.classList.remove('active'); Editor.handleMainUpload({ files: e.dataTransfer.files }); });
             }
+            document.getElementById('wm-opacity')?.addEventListener('input', e => { document.getElementById('opacity-val').innerText = e.target.value + '%'; });
+            document.getElementById('wm-rotate')?.addEventListener('input', e => { document.getElementById('rotate-val').innerText = e.target.value + '°'; });
+            document.getElementById('out-quality')?.addEventListener('input', e => { document.getElementById('quality-val').innerText = e.target.value + '%'; });
+            document.getElementById('btn-batch-download')?.addEventListener('click', () => ExportEngine.runBatch());
+        },
+        switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('border-blue-500', btn.dataset.tab === tabName);
+                btn.classList.toggle('text-blue-500', btn.dataset.tab === tabName);
+                btn.classList.toggle('border-transparent', btn.dataset.tab !== tabName);
+                btn.classList.toggle('text-slate-500', btn.dataset.tab !== tabName);
+            });
+        },
+        showLoading(msg) { 
+            document.getElementById('loading-msg').innerText = msg;
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            document.getElementById('loading-overlay').classList.add('flex');
+        },
+        hideLoading() { 
+            document.getElementById('loading-overlay').classList.add('hidden');
+            document.getElementById('loading-overlay').classList.remove('flex');
         }
-
-        if(State.assets.length > 0) {
-            document.getElementById('drop-zone').classList.add('hidden');
-            document.getElementById('viewer').classList.remove('hidden');
-            if(State.currentIndex === -1) State.currentIndex = 0;
-            this.updateThumbnails();
+    };
+    const Editor = {
+        setType(type) {
+            State.watermarkType = type;
+            const isText = type === 'text';
+            document.getElementById('type-text').className = isText ? 'py-2 rounded-md bg-blue-600 text-white text-sm font-bold border border-blue-400' : 'py-2 rounded-md bg-slate-800 text-slate-400 text-sm font-bold border border-slate-700';
+            document.getElementById('type-image').className = !isText ? 'py-2 rounded-md bg-blue-600 text-white text-sm font-bold border border-blue-400' : 'py-2 rounded-md bg-slate-800 text-slate-400 text-sm font-bold border border-slate-700';
+            document.getElementById('input-text-group').classList.toggle('hidden', !isText);
+            document.getElementById('input-image-group').classList.toggle('hidden', isText);
             this.requestRender();
-        }
-        UI.hideLoading();
-    },
-
-    async handleLogoUpload(input) {
-        if(!input.files[0]) return;
-        UI.showLoading("Optimizing Logo...");
-        State.logoImg = await this.loadImage(URL.createObjectURL(input.files[0]));
-        this.requestRender();
-        UI.hideLoading();
-    },
-
-    loadImage(src) {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = reject;
-            img.src = src;
-        });
-    },
-
-    updateThumbnails() {
-        const list = document.getElementById('thumb-list');
-        list.innerHTML = '';
-        State.assets.forEach((asset, idx) => {
-            const container = document.createElement('div');
-            container.className = `relative w-24 h-20 rounded-lg overflow-hidden border-2 transition-all cursor-pointer flex-shrink-0 ${State.currentIndex === idx ? 'border-blue-500 ring-2 ring-blue-500/50' : 'border-slate-800 opacity-60'}`;
-            container.innerHTML = `<img src="${asset.img.src}" class="w-full h-full object-cover">`;
-            container.onclick = () => {
-                State.currentIndex = idx;
+        },
+        async handleMainUpload(input) {
+            if(!input.files || input.files.length === 0) return;
+            UI.showLoading("Loading Assets...");
+            for(let file of input.files) {
+                try {
+                    const img = await this.loadImage(URL.createObjectURL(file));
+                    State.assets.push({ id: Date.now() + Math.random(), name: file.name, img: img, width: img.width, height: img.height, originalFile: file });
+                } catch (e) { console.error("Image load failed", e); }
+            }
+            if(State.assets.length > 0) {
+                document.getElementById('drop-zone').classList.add('hidden');
+                document.getElementById('viewer').classList.remove('hidden');
+                document.getElementById('viewer').classList.add('flex');
+                if(State.currentIndex === -1) State.currentIndex = 0;
                 this.updateThumbnails();
                 this.requestRender();
-            };
-            list.appendChild(container);
-        });
-    },
-
-    requestRender() {
-        if(State.isRendering) {
-            clearTimeout(State.renderQueue);
-            State.renderQueue = setTimeout(() => this.render(), 16);
-            return;
-        }
-        this.render();
-    },
-
-    /**
-     * 메인 렌더링 파이프라인
-     * 촘촘한 픽셀 계산 및 필터링 로직 포함
-     */
-    render() {
-        const asset = State.assets[State.currentIndex];
-        if(!asset) return;
-
-        State.isRendering = true;
-        const canvas = document.getElementById('main-canvas');
-        const ctx = canvas.getContext('2d', { alpha: false }); // 성능 최적화
-
-        // 1. 캔버스 리사이징 및 베이스 드로잉
-        canvas.width = asset.width;
-        canvas.height = asset.height;
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(asset.img, 0, 0);
-
-        // 2. 워터마크 컨텍스트 설정
-        ctx.save();
-        const opacity = document.getElementById('wm-opacity').value / 100;
-        const rotation = (document.getElementById('wm-rotate').value * Math.PI) / 180;
-        const isTiling = document.getElementById('wm-tiling').checked;
-        const density = parseInt(document.getElementById('wm-density').value);
-        const blendMode = document.getElementById('wm-blend').value;
-
-        ctx.globalAlpha = opacity;
-        ctx.globalCompositeOperation = blendMode;
-
-        if(State.watermarkType === 'text') {
-            this.renderTextWatermark(ctx, canvas, rotation, isTiling, density);
-        } else if(State.watermarkType === 'image' && State.logoImg) {
-            this.renderImageWatermark(ctx, canvas, rotation, isTiling, density);
-        }
-
-        ctx.restore();
-
-        // 3. 스테가노그래피 (고급 보안 기능)
-        if(document.getElementById('wm-stego').checked) {
-            StegoEngine.embed(ctx, canvas, "SECURED_BY_ULTRA_STUDIO_" + asset.name);
-        }
-
-        State.isRendering = false;
-    },
-
-    renderTextWatermark(ctx, canvas, rotation, isTiling, density) {
-        const text = document.getElementById('wm-text').value;
-        const font = document.getElementById('wm-font').value;
-        const color = document.getElementById('wm-color').value;
-
-        // 동적 폰트 사이즈 계산 (이미지 해상도 대비 5%)
-        const baseSize = (canvas.width * 0.05);
-        ctx.font = `bold ${baseSize}px ${font}`;
-        ctx.fillStyle = color;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        if(isTiling) {
-            const step = density + baseSize;
-            for(let x = -step; x < canvas.width + step; x += step) {
-                for(let y = -step; y < canvas.height + step; y += step) {
-                    ctx.save();
-                    ctx.translate(x, y);
-                    ctx.rotate(rotation);
-                    ctx.fillText(text, 0, 0);
-                    ctx.restore();
-                }
             }
-        } else {
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.rotate(rotation);
-            ctx.fillText(text, 0, 0);
-        }
-    },
-
-    renderImageWatermark(ctx, canvas, rotation, isTiling, density) {
-        const scale = (canvas.width * 0.15) / State.logoImg.width;
-        const lw = State.logoImg.width * scale;
-        const lh = State.logoImg.height * scale;
-
-        if(isTiling) {
-            const step = density + lw;
-            for(let x = 0; x < canvas.width + step; x += step) {
-                for(let y = 0; y < canvas.height + step; y += step) {
-                    ctx.save();
-                    ctx.translate(x, y);
-                    ctx.rotate(rotation);
-                    ctx.drawImage(State.logoImg, -lw/2, -lh/2, lw, lh);
-                    ctx.restore();
-                }
-            }
-        } else {
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.rotate(rotation);
-            ctx.drawImage(State.logoImg, -lw/2, -lh/2, lw, lh);
-        }
-    },
-
-    reset() {
-        if(!confirm("모든 설정이 초기화됩니다. 계속하시겠습니까?")) return;
-        location.reload();
-    }
-};
-
-/**
- * [SECURITY MODULE]
- * SteganoEngine: 비가시적 워터마킹 알고리즘
- */
-const StegoEngine = {
-    embed(ctx, canvas, msg) {
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-        const binaryMsg = this.toBinary(msg + "##END##");
-
-        // 최적화: 모든 픽셀을 도는 대신 메시지 길이만큼만 처리
-        for (let i = 0; i < binaryMsg.length; i++) {
-            // 하위 1비트에 정보 매핑 (상용 수준의 노이즈 억제)
-            data[i * 4] = (data[i * 4] & 0xFE) | parseInt(binaryMsg[i]);
-        }
-        ctx.putImageData(imageData, 0, 0);
-    },
-
-    toBinary(str) {
-        return str.split('').map(char => char.charCodeAt(0).toString(2).padStart(8, '0')).join('');
-    }
-};
-
-/**
- * [EXPORT MODULE]
- * 고성능 일괄 다운로드 및 압축 엔진
- */
-const ExportEngine = {
-    async runBatch() {
-        if(State.assets.length === 0) return alert("처리할 이미지가 없습니다.");
-        
-        UI.showLoading("Running Batch Process...");
-        const zip = new JSZip();
-        const format = document.getElementById('out-format').value;
-        const quality = document.getElementById('out-quality').value / 100;
-        const stripExif = document.getElementById('out-strip-exif').checked;
-        const ext = format === 'image/jpeg' ? 'jpg' : format.split('/')[1];
-
-        const canvas = document.getElementById('main-canvas');
-        
-        // 순차적 루프를 통한 메모리 관리 (병렬 처리 시 브라우저 크래시 방지)
-        for(let i = 0; i < State.assets.length; i++) {
-            State.currentIndex = i;
-            Editor.render(); // 각 자산별 렌더링 트리거
-            
-            const blob = await new Promise(res => canvas.toBlob(res, format, quality));
-            const fileName = State.assets[i].name.split('.')[0] + `_protected.${ext}`;
-            zip.file(fileName, blob);
-            
-            // UI 업데이트
-            document.getElementById('loading-sub').innerText = `Syncing: ${i+1} / ${State.assets.length}`;
-        }
-
-        const zipBlob = await zip.generateAsync({type: 'blob'});
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(zipBlob);
-        link.download = `WM_PRO_EXPORT_${Date.now()}.zip`;
-        link.click();
-        
-        UI.hideLoading();
-    }
-};
-
-// 시스템 부팅
-window.onload = () => UI.init();
-
-</script>
-<div class="container mx-auto p-8 mt-12 bg-slate-900 rounded-lg shadow-xl border border-slate-700 max-w-4xl mb-16">
-    <h2 class="text-3xl font-bold text-white mb-6 text-center">Comments</h2>
-    <div id="disqus_thread"></div>
-</div>
-
-<script>
-    /**
-    *  RECOMMENDED CONFIGURATION VARIABLES: EDIT AND UNCOMMENT THE SECTION BELOW TO INSERT DYNAMIC VALUES FROM YOUR PLATFORM OR CMS.
-    *  LEARN WHY DEFINING THESE VARIABLES IS IMPORTANT: https://disqus.com/admin/universalcode/#configuration-variables    */
-    var disqus_config = function () {
-    this.page.url = window.location.href;  // Replace PAGE_URL with your page's canonical URL variable
-    this.page.identifier = 'watermark_solution_homepage'; // Replace PAGE_IDENTIFIER with your page's unique identifier variable
+            UI.hideLoading();
+        },
+        async handleLogoUpload(input) {
+            if(!input.files[0]) return;
+            UI.showLoading("Optimizing Logo...");
+            State.logoImg = await this.loadImage(URL.createObjectURL(input.files[0]));
+            this.requestRender();
+            UI.hideLoading();
+        },
+        loadImage(src) { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; }); },
+        updateThumbnails() {
+            const list = document.getElementById('thumb-list');
+            list.innerHTML = '';
+            State.assets.forEach((asset, idx) => {
+                const container = document.createElement('div');
+                container.className = `relative w-24 h-20 rounded-lg overflow-hidden border-2 transition-all cursor-pointer flex-shrink-0 ${State.currentIndex === idx ? 'border-blue-500 ring-2 ring-blue-500/50' : 'border-slate-800 opacity-60'}`;
+                container.innerHTML = `<img src="${asset.img.src}" class="w-full h-full object-cover">`;
+                container.onclick = () => { State.currentIndex = idx; this.updateThumbnails(); this.requestRender(); };
+                list.appendChild(container);
+            });
+        },
+        requestRender() { if(State.isRendering) { clearTimeout(State.renderQueue); State.renderQueue = setTimeout(() => this.render(), 16); return; } this.render(); },
+        render() {
+            const asset = State.assets[State.currentIndex]; if(!asset) return; State.isRendering = true;
+            const canvas = document.getElementById('main-canvas'); const ctx = canvas.getContext('2d', { alpha: false });
+            canvas.width = asset.width; canvas.height = asset.height; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(asset.img, 0, 0);
+            ctx.save();
+            const opacity = document.getElementById('wm-opacity').value / 100; const rotation = (document.getElementById('wm-rotate').value * Math.PI) / 180;
+            const isTiling = document.getElementById('wm-tiling').checked; const density = parseInt(document.getElementById('wm-density').value);
+            const blendMode = document.getElementById('wm-blend').value;
+            ctx.globalAlpha = opacity; ctx.globalCompositeOperation = blendMode;
+            if(State.watermarkType === 'text') this.renderTextWatermark(ctx, canvas, rotation, isTiling, density);
+            else if(State.watermarkType === 'image' && State.logoImg) this.renderImageWatermark(ctx, canvas, rotation, isTiling, density);
+            ctx.restore();
+            if(document.getElementById('wm-stego').checked) StegoEngine.embed(ctx, canvas, "SECURED_BY_ULTRA_STUDIO_" + asset.name);
+            State.isRendering = false;
+        },
+        renderTextWatermark(ctx, canvas, rotation, isTiling, density) {
+            const text = document.getElementById('wm-text').value; const font = document.getElementById('wm-font').value; const color = document.getElementById('wm-color').value;
+            const baseSize = (canvas.width * 0.05); ctx.font = `bold ${baseSize}px ${font}`; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            if(isTiling) { const step = density + baseSize; for(let x = -step; x < canvas.width + step; x += step) for(let y = -step; y < canvas.height + step; y += step) { ctx.save(); ctx.translate(x, y); ctx.rotate(rotation); ctx.fillText(text, 0, 0); ctx.restore(); } }
+            else { ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate(rotation); ctx.fillText(text, 0, 0); }
+        },
+        renderImageWatermark(ctx, canvas, rotation, isTiling, density) {
+            const scale = (canvas.width * 0.15) / State.logoImg.width; const lw = State.logoImg.width * scale; const lh = State.logoImg.height * scale;
+            if(isTiling) { const step = density + lw; for(let x = 0; x < canvas.width + step; x += step) for(let y = 0; y < canvas.height + step; y += step) { ctx.save(); ctx.translate(x, y); ctx.rotate(rotation); ctx.drawImage(State.logoImg, -lw/2, -lh/2, lw, lh); ctx.restore(); } }
+            else { ctx.translate(canvas.width / 2, canvas.height / 2); ctx.rotate(rotation); ctx.drawImage(State.logoImg, -lw/2, -lh/2, lw, lh); }
+        },
+        reset() { if(!confirm("모든 설정이 초기화됩니다. 계속하시겠습니까?")) return; location.reload(); }
     };
-    (function() { // DON'T EDIT BELOW THIS LINE
-    var d = document, s = d.createElement('script');
-    s.src = 'https://bunnies-1.disqus.com/embed.js';
-    s.setAttribute('data-timestamp', +new Date());
-    (d.head || d.body).appendChild(s);
-    })();
-</script>
-<noscript>Please enable JavaScript to view the <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a></noscript>
-
+    const StegoEngine = {
+        embed(ctx, canvas, msg) {
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height); const data = imageData.data; const binaryMsg = this.toBinary(msg + "##END##");
+            for (let i = 0; i < binaryMsg.length; i++) { data[i * 4] = (data[i * 4] & 0xFE) | parseInt(binaryMsg[i]); }
+            ctx.putImageData(imageData, 0, 0);
+        },
+        toBinary(str) { return str.split('').map(char => char.charCodeAt(0).toString(2).padStart(8, '0')).join(''); }
+    };
+    const ExportEngine = {
+        async runBatch() {
+            if(State.assets.length === 0) return alert("처리할 이미지가 없습니다."); UI.showLoading("Running Batch Process...");
+            const zip = new JSZip(); const format = document.getElementById('out-format').value; const quality = document.getElementById('out-quality').value / 100;
+            const ext = format === 'image/jpeg' ? 'jpg' : format.split('/')[1]; const canvas = document.getElementById('main-canvas');
+            for(let i = 0; i < State.assets.length; i++) {
+                State.currentIndex = i; Editor.render();
+                const blob = await new Promise(res => canvas.toBlob(res, format, quality));
+                const fileName = State.assets[i].name.split('.')[0] + `_protected.${ext}`; zip.file(fileName, blob);
+                document.getElementById('loading-sub').innerText = `Syncing: ${i+1} / ${State.assets.length}`;
+            }
+            const zipBlob = await zip.generateAsync({type: 'blob'}); const link = document.createElement('a');
+            link.href = URL.createObjectURL(zipBlob); link.download = `WM_PRO_EXPORT_${Date.now()}.zip`; link.click(); UI.hideLoading();
+        }
+    };
+    window.onload = () => { UI.init(); showScreen('login-screen'); };
+    </script>
 </body>
 </html>
